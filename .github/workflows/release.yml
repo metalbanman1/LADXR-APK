@@ -1,10 +1,16 @@
 name: Release
 
-# Push a tag like v1.2.0 to publish a release with the Android app and the RetroArch core:
-#   git tag v1.2.0 && git push origin v1.2.0
+# Publishes a release with the Android app and the RetroArch core, either:
+#  - Actions tab -> Release -> Run workflow, with a version like v1.2.0 (creates the tag), or
+#  - pushing a tag: git tag v1.2.0 && git push origin v1.2.0
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. v1.2.0 (the tag is created on the selected branch)"
+        required: true
 
 permissions:
   contents: write
@@ -54,7 +60,7 @@ jobs:
     - name: Publish the release
       env:
         GH_TOKEN: ${{ github.token }}
-        TAG: ${{ github.ref_name }}
+        TAG: ${{ inputs.version || github.ref_name }}
       run: |
         mkdir out
         cp android/app/build/outputs/apk/release/app-release.apk out/LADXR.apk
@@ -68,4 +74,4 @@ jobs:
 
         See CONTROLS.md for the extra controls.
         NOTES
-        gh release create "$TAG" out/* --title "$TAG" --notes-file notes.md --generate-notes
+        gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md --generate-notes

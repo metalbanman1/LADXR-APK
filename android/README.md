@@ -10,8 +10,8 @@ bundled in the APK, so no internet connection is needed.
 ## Getting the APK
 
 The easiest way: the repository's **Releases** page has `LADXR.apk` and the RetroArch core
-for each version. A release is made by pushing a version tag
-(`git tag v1.2.0 && git push origin v1.2.0`), see `.github/workflows/release.yml`.
+for each version. To make a release: Actions tab → **Release** → **Run workflow**, enter a
+version like `v1.2.0` (or push a tag with that name), see `.github/workflows/release.yml`.
 
 Every push also builds the app:
 
