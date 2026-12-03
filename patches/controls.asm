@@ -47,6 +47,12 @@ wTapDir         := $DE39
 
 wLoadedSlot     := $DE3A  ; save slot + 1 whose bindings are in wBind, 0 = none
 wLabelState     := $DE3B  ; 1 while the HUD labels show Y/X
+wMarkerUpload   := $DE3C
+wLiftPull       := $DE3D  ; quick lift: frames left of holding the bracelet and pulling
+wLiftButton     := $DE3E  ; quick lift: game button ($10/$20) the bracelet is on  ; pause screen marker tiles uploaded so far (0-6)
+wDrawCommandsVRAM1Size := $DC90
+MARKER_TILE     := 66       ; sprite tiles 66-77 in VRAM bank 1 (8x16 pairs; unused on the pause screen)
+MARKER_OAM      := $C000 + 34 * 4   ; OAM buffer entries 34-39 (unused on the pause screen)
 
 ; Cartridge RAM bank 1, $A000: one 16 byte record per save slot: magic, name (5), bindings (6)
 sRecords        := $A000
@@ -70,7 +76,8 @@ wSlotB          := $DB00
 wSlotA          := $DB01
 
 ControlsEntry:
-    jp   ControlsReadJoypad
+    jp   ControlsReadJoypad     ; $6000: from ReadJoypadState
+    jp   ControlsAfterFrame     ; $6003: from the LADXR main loop hook (bank $3E), after the frame is drawn
 
 ; Called instead of the joypad reading part of ReadJoypadState (00:2852).
 ControlsReadJoypad:
@@ -567,7 +574,34 @@ IsSingleDirection:
     ret
 
 ; Pushing against a heavy rock for a moment lifts it, if you own the power bracelet.
+; The game lifts when the bracelet's button is held while pulling away from the rock for 8 frames;
+; this does that for the player.
 QuickLift:
+    ld   a, [wLiftPull]
+    and  a
+    jr   nz, .pulling
+    ; Carrying a rock this lifted: A or B throws it (the game only accepts the bracelet's button)
+    ld   a, [$C15C]         ; wIsCarryingLiftedObject
+    and  a
+    jr   z, .notCarrying
+    ld   a, [wLiftButton]
+    and  a
+    ret  z
+    ld   c, a
+    ldh  a, [hJoypad]
+    and  $30
+    ret  z
+    ldh  a, [hJoypad]
+    and  $CF
+    or   c
+    ldh  [hJoypad], a
+    ldh  a, [hPressedMask]
+    and  $CF
+    or   c
+    ldh  [hPressedMask], a
+    ret
+.notCarrying:
+    ld   [wLiftButton], a   ; a = 0
     ld   a, [wTouchHeavy]
     and  a
     jr   z, .notTouching
@@ -584,10 +618,54 @@ QuickLift:
     xor  a
     ld   [wLiftTimer], a
     ld   b, $03             ; INVENTORY_POWER_BRACELET
-    jp   QuickUse
+    call QuickUse
+    ret  z
+    ld   a, c
+    ld   [wLiftButton], a
+    ld   a, $10
+    ld   [wLiftPull], a
+    jr   .pull
+.pulling:
+    ld   a, [$C15C]         ; wIsCarryingLiftedObject
+    and  a
+    jr   nz, .stop
+    ld   hl, wLiftPull
+    dec  [hl]
+    jr   z, .stop
+    ld   a, [wLiftButton]
+    ld   c, a
+    ldh  a, [hPressedMask]
+    or   c
+    ldh  [hPressedMask], a
+.pull:
+    ; Replace the d-pad with the direction away from where Link faces
+    ldh  a, [$FF9E]         ; hLinkDirection
+    and  $03
+    ld   e, a
+    ld   d, $00
+    ld   hl, PullDirection
+    add  hl, de
+    ld   b, [hl]
+    ldh  a, [hPressedMask]
+    and  $F0
+    or   b
+    ldh  [hPressedMask], a
+    ldh  a, [hJoypad]
+    and  $F0
+    ldh  [hJoypad], a
+    ret
+.stop:
+    xor  a
+    ld   [wLiftPull], a
+    ld   [wLiftTimer], a
+    ret
 .notTouching:
     ld   [wLiftTimer], a
     ret
+
+; Facing right, left, up, down -> pull left, right, down, up
+PullDirection:
+    db   $02, $01, $08, $04
 
 ; Using an empty item buys one with rupees: arrow 1, bomb 5, magic powder 5.
 QuickRestock:
@@ -903,6 +981,9 @@ InitControls:
     ld   [wStatusToggle], a
     ld   [wLoadedSlot], a
     ld   [wLabelState], a
+    ld   [wLiftPull], a
+    ld   [wLiftTimer], a
+    ld   [wTapTimer], a
     inc  a
     ld   [wMltTimer], a
     ld   a, CTL_MAGIC1
@@ -1083,3 +1164,183 @@ LabelTilesYX:
 LabelTilesBA:
     db   $00, $00, $73, $73, $4A, $4A, $4A, $4A, $72, $72, $4A, $4A, $4A, $4A, $72, $72  ; B
     db   $00, $00, $33, $33, $4A, $4A, $4A, $4A, $7A, $7A, $4A, $4A, $4A, $4A, $4A, $4A  ; A
+
+; Pause screen: show which extra button each item is bound to, with a small label sprite
+; (X, Y, L1, R1, L2, R2) next to the item. Runs after the frame was drawn.
+ControlsAfterFrame:
+    ld   a, [wGameplayType]
+    cp   $0C                ; GAMEPLAY_INVENTORY
+    jr   z, .pause
+    xor  a
+    ld   [wMarkerUpload], a
+    ret
+.pause:
+    ; Upload the label tiles, one per frame (the VRAM bank 1 draw buffer is small)
+    ld   a, [wMarkerUpload]
+    cp   EXTRA_COUNT
+    jr   nc, .uploaded
+    ld   b, a
+    ld   a, [wDrawCommandsVRAM1Size]
+    and  a
+    ret  nz
+    ld   a, b
+    inc  a
+    ld   [wMarkerUpload], a
+    ; destination: $8000 + (MARKER_TILE + 2 * b) * 16
+    ld   a, b
+    swap a
+    add  a, a               ; b * 32 (b < 6, so no overflow)
+    add  a, LOW(MARKER_TILE * 16)
+    ld   e, a
+    ld   a, HIGH($8000 + MARKER_TILE * 16)
+    adc  a, $00
+    ld   hl, wDrawCommandsVRAM1Size + 1
+    ldi  [hl], a
+    ld   a, e
+    ldi  [hl], a
+    ld   a, 16 - 1
+    ldi  [hl], a
+    ; source: MarkerTiles + b * 16
+    ld   a, b
+    swap a
+    ld   e, a
+    ld   d, $00
+    push hl
+    ld   hl, MarkerTiles
+    add  hl, de
+    ld   d, h
+    ld   e, l
+    pop  hl
+    ld   b, 16
+.copy:
+    ld   a, [de]
+    ldi  [hl], a
+    inc  de
+    dec  b
+    jr   nz, .copy
+    xor  a
+    ld   [hl], a
+    ld   a, 3 + 16
+    ld   [wDrawCommandsVRAM1Size], a
+    ret
+.uploaded:
+    ld   a, [wGameplaySub]
+    cp   $08                ; GAMEPLAY_INVENTORY_INTERACTIVE
+    ret  nz
+    ld   a, [$C1B5]         ; wOcarinaMenuOpen: the song menu covers the items
+    and  a
+    ret  nz
+    ld   c, $00             ; extra button index
+    ld   hl, MARKER_OAM
+.marker:
+    push hl
+    ld   hl, wBind
+    ld   b, $00
+    add  hl, bc
+    ld   a, [hl]
+    pop  hl
+    and  a
+    jr   z, .hide
+    ; Where is the item? $DB00 (B box), $DB01 (A box), $DB02-$DB0F (inventory grid)
+    push hl
+    ld   b, a
+    ld   hl, $DB00
+    ld   e, $00
+.find:
+    ld   a, [hl]
+    cp   b
+    jr   z, .found
+    inc  hl
+    inc  e
+    ld   a, e
+    cp   $10
+    jr   nz, .find
+    pop  hl
+.hide:
+    ld   a, $00             ; off screen
+    ldi  [hl], a
+    inc  hl
+    inc  hl
+    inc  hl
+    jr   .next
+.found:
+    pop  hl
+    ld   a, e
+    cp   $02
+    jr   nc, .grid
+    ; B box or A box, in the bar at the top
+    ld   d, $10 - 1         ; OAM Y
+    ld   a, e
+    and  a
+    ld   a, $08 + 24        ; OAM X, right of the B item
+    jr   z, .place
+    ld   a, $08 + 64        ; right of the A item
+    jr   .place
+.grid:
+    sub  $02
+    ld   d, a
+    srl  a                  ; row
+    swap a                  ; row * 16
+    add  a, $28 - 1         ; OAM Y: top half of the item row, above the count
+    ld   e, a
+    ld   a, d
+    and  $01
+    ld   a, $08 + 24        ; left column, right of the item
+    jr   z, .placeE
+    ld   a, $28 + 24        ; right column
+.placeE:
+    ld   d, e
+.place:
+    ld   e, a
+    ; An item on several buttons: each further label goes 7 pixels lower
+    push hl
+    push bc
+    ld   hl, wBind
+    ld   b, $00
+    add  hl, bc
+    ld   a, [hl]            ; this button's item
+    ld   b, c               ; buttons before this one
+    ld   hl, wBind
+.dupLoop:
+    inc  b
+    dec  b
+    jr   z, .dupDone
+    cp   [hl]
+    jr   nz, .dupNext
+    push af
+    ld   a, d
+    add  a, 7
+    ld   d, a
+    pop  af
+.dupNext:
+    inc  hl
+    dec  b
+    jr   .dupLoop
+.dupDone:
+    pop  bc
+    pop  hl
+    ld   a, d
+    ldi  [hl], a            ; Y
+    ld   a, e
+    ldi  [hl], a            ; X
+    ld   a, c
+    add  a, a
+    add  a, MARKER_TILE
+    ldi  [hl], a            ; tile
+    ld   a, $0C             ; VRAM bank 1, palette 4 (same as the cursor)
+    ldi  [hl], a
+.next:
+    inc  c
+    ld   a, c
+    cp   EXTRA_COUNT
+    jr   nz, .marker
+    ret
+
+; 8x8 labels (color 3 on a color 1 outline), uploaded to the top tile of each 8x16 sprite pair
+MarkerTiles:
+    db   $7C, $00, $7C, $28, $7C, $28, $7C, $10, $7C, $28, $7C, $28, $7C, $00, $00, $00  ; X
+    db   $7C, $00, $7C, $28, $7C, $28, $7C, $10, $38, $10, $38, $10, $38, $00, $00, $00  ; Y
+    db   $E7, $00, $EF, $42, $EF, $46, $EF, $42, $FF, $42, $FF, $77, $FF, $00, $00, $00  ; L1
+    db   $F7, $00, $FF, $62, $FF, $56, $FF, $62, $FF, $52, $FF, $57, $FF, $00, $00, $00  ; R1
+    db   $EF, $00, $EF, $46, $EF, $41, $EF, $42, $FF, $44, $FF, $77, $FF, $00, $00, $00  ; L2
+    db   $FF, $00, $FF, $66, $FF, $51, $FF, $62, $FF, $54, $FF, $57, $FF, $00, $00, $00  ; R2

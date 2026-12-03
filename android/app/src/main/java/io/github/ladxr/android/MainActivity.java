@@ -1,6 +1,10 @@
 package io.github.ladxr.android;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ContentResolver;
+import android.content.SharedPreferences;
+import android.provider.DocumentsContract;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Insets;
@@ -40,6 +44,9 @@ public class MainActivity extends Activity {
 
     private static final int REQUEST_OPEN_FILE = 1;
     private static final int REQUEST_SAVE_FILE = 2;
+    private static final int REQUEST_PICK_FOLDER = 3;
+    private static final String PREFS = "ladxr";
+    private static final String PREF_SAVE_FOLDER = "saveFolder";
 
     private static final Map<String, String> MIME_TYPES = new HashMap<>();
     static {
@@ -62,6 +69,8 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> pendingFileCallback;
     private byte[] pendingSaveData;
+    private String pendingSaveName;
+    private String pendingSaveMime;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -144,26 +153,124 @@ public class MainActivity extends Activity {
             }
         } else if (requestCode == REQUEST_SAVE_FILE) {
             byte[] bytes = pendingSaveData;
-            pendingSaveData = null;
+            clearPendingSave();
             if (resultCode == RESULT_OK && data != null && data.getData() != null && bytes != null) {
-                writeToUri(data.getData(), bytes);
+                writeToUri(data.getData(), bytes, "Saved");
+            }
+        } else if (requestCode == REQUEST_PICK_FOLDER) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri folder = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(folder,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                } catch (SecurityException e) {
+                    Toast.makeText(this, "Could not keep access to that folder", Toast.LENGTH_LONG).show();
+                }
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(PREF_SAVE_FOLDER, folder.toString()).apply();
+                refreshSaveFolderBar();
+                if (pendingSaveData != null) {
+                    saveToFolder(folder, pendingSaveName, pendingSaveMime, pendingSaveData);
+                    clearPendingSave();
+                }
+            } else if (pendingSaveData != null) {
+                // No folder chosen: fall back to saving this one file
+                askForFile();
             }
         }
     }
 
-    private void writeToUri(Uri uri, byte[] bytes) {
+    private void clearPendingSave() {
+        pendingSaveData = null;
+        pendingSaveName = null;
+        pendingSaveMime = null;
+    }
+
+    private void writeToUri(Uri uri, byte[] bytes, String doneMessage) {
         new Thread(() -> {
             String message;
             try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
                 if (out == null) throw new IOException("Could not open output");
                 out.write(bytes);
-                message = "Saved";
-            } catch (IOException e) {
+                message = doneMessage;
+            } catch (IOException | SecurityException e) {
                 message = "Saving failed: " + e.getMessage();
             }
             final String toast = message;
             runOnUiThread(() -> Toast.makeText(this, toast, Toast.LENGTH_SHORT).show());
         }).start();
+    }
+
+    // --- Save folder: picked once, every generated file is saved into it ---
+
+    private Uri getSaveFolder() {
+        String value = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_SAVE_FOLDER, null);
+        if (value == null) return null;
+        Uri folder = Uri.parse(value);
+        for (android.content.UriPermission permission : getContentResolver().getPersistedUriPermissions()) {
+            if (permission.getUri().equals(folder) && permission.isWritePermission()) return folder;
+        }
+        return null;  // access was revoked
+    }
+
+    /** Readable folder name, e.g. "RetroArch/roms" from "primary:RetroArch/roms". */
+    private static String folderName(Uri folder) {
+        String id = DocumentsContract.getTreeDocumentId(folder);
+        int colon = id.indexOf(':');
+        String path = colon >= 0 ? id.substring(colon + 1) : id;
+        return path.isEmpty() ? "(storage root)" : path;
+    }
+
+    private void saveToFolder(Uri folder, String name, String mime, byte[] bytes) {
+        new Thread(() -> {
+            String message;
+            try {
+                ContentResolver resolver = getContentResolver();
+                Uri parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder));
+                Uri file = DocumentsContract.createDocument(resolver, parent, mime, name);
+                if (file == null) throw new IOException("could not create the file");
+                try (OutputStream out = resolver.openOutputStream(file, "wt")) {
+                    if (out == null) throw new IOException("could not open the file");
+                    out.write(bytes);
+                }
+                message = "Saved " + name + " to " + folderName(folder);
+            } catch (IOException | SecurityException | IllegalArgumentException e) {
+                message = "Saving to the folder failed (" + e.getMessage() + "), choose it again";
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(PREF_SAVE_FOLDER).apply();
+                runOnUiThread(this::refreshSaveFolderBar);
+            }
+            final String toast = message;
+            runOnUiThread(() -> Toast.makeText(this, toast, Toast.LENGTH_LONG).show());
+        }).start();
+    }
+
+    private void pickSaveFolder() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                | Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQUEST_PICK_FOLDER);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "No app available to pick a folder", Toast.LENGTH_LONG).show();
+            if (pendingSaveData != null) askForFile();
+        }
+    }
+
+    /** Save dialog for a single file (the original behaviour). */
+    private void askForFile() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(pendingSaveMime);
+        intent.putExtra(Intent.EXTRA_TITLE, pendingSaveName);
+        try {
+            startActivityForResult(intent, REQUEST_SAVE_FILE);
+        } catch (ActivityNotFoundException e) {
+            clearPendingSave();
+            Toast.makeText(this, "No app available to save files", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void refreshSaveFolderBar() {
+        if (webView != null) webView.evaluateJavascript("window.ladxrRefreshSaveFolder && ladxrRefreshSaveFolder()", null);
     }
 
     static String mimeTypeFor(String path) {
@@ -178,18 +285,46 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void saveFile(String filename, String base64, String mimeType) {
             final byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+            final String mime = mimeType == null || mimeType.isEmpty() ? "application/octet-stream" : mimeType;
             runOnUiThread(() -> {
-                pendingSaveData = bytes;
-                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType(mimeType == null || mimeType.isEmpty() ? "application/octet-stream" : mimeType);
-                intent.putExtra(Intent.EXTRA_TITLE, filename);
-                try {
-                    startActivityForResult(intent, REQUEST_SAVE_FILE);
-                } catch (ActivityNotFoundException e) {
-                    pendingSaveData = null;
-                    Toast.makeText(MainActivity.this, "No app available to save files", Toast.LENGTH_LONG).show();
+                Uri folder = getSaveFolder();
+                if (folder != null) {
+                    saveToFolder(folder, filename, mime, bytes);
+                    return;
                 }
+                pendingSaveData = bytes;
+                pendingSaveName = filename;
+                pendingSaveMime = mime;
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Save " + filename)
+                        .setItems(new CharSequence[]{
+                                "Choose a folder (save every ROM there from now on)",
+                                "Save this file only"}, (dialog, which) -> {
+                            if (which == 0) pickSaveFolder();
+                            else askForFile();
+                        })
+                        .setOnCancelListener(dialog -> clearPendingSave())
+                        .show();
+            });
+        }
+
+        /** Name of the save folder, or "" when none is set. */
+        @JavascriptInterface
+        public String getSaveFolderName() {
+            Uri folder = getSaveFolder();
+            return folder == null ? "" : folderName(folder);
+        }
+
+        @JavascriptInterface
+        public void chooseSaveFolder() {
+            runOnUiThread(MainActivity.this::pickSaveFolder);
+        }
+
+        @JavascriptInterface
+        public void clearSaveFolder() {
+            runOnUiThread(() -> {
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(PREF_SAVE_FOLDER).apply();
+                refreshSaveFolderBar();
             });
         }
     }

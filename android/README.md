@@ -9,17 +9,40 @@ bundled in the APK, so no internet connection is needed.
 
 ## Getting the APK
 
+The easiest way: the repository's **Releases** page has `LADXR.apk` and the RetroArch core
+for each version. A release is made by pushing a version tag
+(`git tag v1.2.0 && git push origin v1.2.0`), see `.github/workflows/release.yml`.
+
+Every push also builds the app:
+
 Every push builds the app with GitHub Actions (`.github/workflows/android-apk.yml`).
 Open the workflow run on GitHub, download the `LADXR-apk` artifact, unzip it and install
-`app-debug.apk` on the device (allow "install unknown apps" for your browser/file manager).
+`LADXR.apk` on the device (allow "install unknown apps" for your browser/file manager).
 
 Using the app: tap **Select input ROM** and pick your Link's Awakening DX v1.0 (English)
-`.gbc` file, choose your settings, tap **Randomize!**, then pick where to save the
-generated ROM. The input ROM is remembered between launches.
+`.gbc` file, choose your settings and tap **Randomize!**. The input ROM is remembered
+between launches.
 
-Note: debug APKs built on different CI runs are signed with different keys, so Android
-may refuse to install a new build over an old one. Uninstall the old app first, or add a
-fixed signing config to `app/build.gradle`.
+Saving: the first time, the app asks whether to pick a folder (for example your emulator's
+ROM folder) or save just this file. With a folder picked, every generated ROM and spoiler log
+is saved there directly. The bar at the top of the page shows the folder and lets you change
+it, or go back to asking each time.
+
+## Signing
+
+New versions only install over an installed app when both are signed with the same key.
+CI signs `LADXR.apk` with the key in two repository secrets (Settings → Secrets and
+variables → Actions → New repository secret):
+
+* `LADXR_KEYSTORE_BASE64`: the PKCS12 keystore (key alias `ladxr`), base64 encoded
+* `LADXR_KEYSTORE_PASSWORD`: its password (same for the key)
+
+Without them the build still works, but is signed with a temporary debug key.
+To sign a local build, set `LADXR_KEYSTORE_FILE` (path to the keystore) and
+`LADXR_KEYSTORE_PASSWORD`, then run `./gradlew assembleRelease`.
+
+Keep a backup of the keystore: if it's lost, the next app has to be installed after
+uninstalling the old one.
 
 ## Building locally
 
@@ -28,8 +51,8 @@ or a `local.properties` file), and Python 3.
 
 ```
 cd android
-./gradlew assembleDebug        # APK in app/build/outputs/apk/debug/
-./gradlew installDebug         # build and install on a connected device
+./gradlew assembleRelease      # APK in app/build/outputs/apk/release/ (see Signing)
+./gradlew assembleDebug        # debug APK in app/build/outputs/apk/debug/
 ```
 
 Or open the `android/` folder in Android Studio.

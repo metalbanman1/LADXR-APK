@@ -7,7 +7,7 @@ they can be combined with any seed.
 |---|---|
 | Extra item buttons | X, Y, L1, R1, L2, R2 each use an item you bind on the pause screen |
 | Quick dash/jump | Double tap a direction: run with the Pegasus Boots; while holding the shield, jump with Roc's Feather |
-| Quick lift | Push against a heavy rock for a moment to lift it (needs the Power Bracelet, not equipped) |
+| Quick lift | Push against a heavy rock for a moment to lift it (needs the Power Bracelet, not equipped); A or B throws it |
 | Quick restock | Using an empty item buys one: arrow 1 rupee, bomb 5, magic powder 5 |
 
 Always on: Link's sprite shows the shield you own even when it isn't equipped.
@@ -15,7 +15,7 @@ Always on: Link's sprite shows the shield you own even when it isn't equipped.
 ## Extra item buttons
 
 **Binding:** open the pause screen, move the cursor to an item and press the button you want
-it on. A and B work as in the normal game (the item swaps into the A/B box). Pressing the
+it on. A small label (X, Y, L1, R1, L2, R2) next to each item shows where it's bound. A and B work as in the normal game (the item swaps into the A/B box). Pressing the
 ocarina's button again while the ocarina is highlighted selects the next song you know.
 
 **Playing:** press the button to use its item; hold it for items you hold (shield, sword charge).

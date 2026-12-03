@@ -80,6 +80,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
 
     assembler.resetConsts()
     assembler.const("INV_SIZE", 16)
+    patches.controls.setConstants(settings)
 
     assembler.const("HARD_MODE", 1 if settings.hardmode != "none" else 0)
     assembler.const("DUNGEON_CHAIN", 1 if settings.overworld == 'dungeonchain' else 0)
