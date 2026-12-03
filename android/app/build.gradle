@@ -14,6 +14,32 @@ android {
         versionName "1.0"
     }
 
+    // Release signing: set LADXR_KEYSTORE_FILE (path to a PKCS12 keystore with key alias "ladxr")
+    // and LADXR_KEYSTORE_PASSWORD. CI sets them from the repository secrets (see android/README.md).
+    // Without them, release builds use the debug key.
+    def keystoreFile = System.getenv("LADXR_KEYSTORE_FILE")
+    def keystorePassword = System.getenv("LADXR_KEYSTORE_PASSWORD")
+    def haveReleaseKey = keystoreFile && keystorePassword && file(keystoreFile).exists()
+
+    signingConfigs {
+        if (haveReleaseKey) {
+            release {
+                storeFile file(keystoreFile)
+                storeType "pkcs12"
+                storePassword keystorePassword
+                keyAlias "ladxr"
+                keyPassword keystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig haveReleaseKey ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
