@@ -540,6 +540,15 @@ PauseLogic:
     ld   a, [de]
     and  c
     jr   z, .next
+    ; Pressing the ocarina's button on the ocarina again selects the next learned song
+    ld   a, b
+    cp   $09                ; INVENTORY_OCARINA
+    jr   nz, .bind
+    cp   [hl]
+    jr   nz, .bind
+    call NextSong
+    jr   .next
+.bind:
     ld   [hl], b
 .next:
     inc  hl
@@ -551,6 +560,49 @@ PauseLogic:
     ldh  [hJingleReg], a
     call SaveBindings
     jp   UpdateHud
+
+; Select the next song in wOcarinaSongFlags (bit 2: Ballad = song 0, bit 1: Mambo = 1, bit 0: Frog = 2)
+NextSong:
+    push bc
+    push de
+    push hl
+    ld   a, [$DB49]         ; wOcarinaSongFlags
+    and  $07
+    jr   z, .done
+    ld   c, a
+    ld   a, [$DB4A]         ; wSelectedSongIndex
+    ld   b, a
+    ld   e, 3
+.try:
+    inc  b
+    ld   a, b
+    cp   3
+    jr   c, .inRange
+    ld   b, 0
+.inRange:
+    push de
+    ld   e, b
+    ld   d, $00
+    ld   hl, SongFlagBits
+    add  hl, de
+    pop  de
+    ld   a, [hl]
+    and  c
+    jr   nz, .found
+    dec  e
+    jr   nz, .try
+    jr   .done
+.found:
+    ld   a, b
+    ld   [$DB4A], a
+.done:
+    pop  hl
+    pop  de
+    pop  bc
+    ret
+
+SongFlagBits:
+    db   $04, $02, $01
 
 LoadBindings:
     call $27D0              ; EnableSRAM
