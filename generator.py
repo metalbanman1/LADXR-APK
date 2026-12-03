@@ -264,8 +264,9 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         patches.health.limitHitChallange(rom)
 
     patches.inventory.songSelectAfterOcarinaSelect(rom)
-    if settings.itembuttons:
-        patches.controls.addExtraItemButtons(rom)
+    patches.controls.fixShieldDisplay(rom)
+    if settings.itembuttons or settings.quickdash != 'none' or settings.quicklift or settings.quickrestock:
+        patches.controls.addControls(rom, settings)
     if settings.quickswap == 'a':
         patches.core.quickswap(rom, 1)
     elif settings.quickswap == 'b':

@@ -982,6 +982,55 @@ var options =
   "default": false
  },
  {
+  "key": "quickdash",
+  "category": "User options",
+  "short_key": "J",
+  "label": "Quick dash/jump",
+  "description": "Double tap a direction to use an item without equipping it, once you own it.\n[Dash] Run with the Pegasus Boots.\n[Jump] While holding the shield, jump with Roc's Feather.",
+  "aesthetic": true,
+  "default": "none",
+  "options": [
+   {
+    "key": "none",
+    "short": "",
+    "label": "Disabled"
+   },
+   {
+    "key": "dash",
+    "short": "d",
+    "label": "Dash"
+   },
+   {
+    "key": "jump",
+    "short": "j",
+    "label": "Jump"
+   },
+   {
+    "key": "both",
+    "short": "b",
+    "label": "Dash and jump"
+   }
+  ]
+ },
+ {
+  "key": "quicklift",
+  "category": "User options",
+  "short_key": "y",
+  "label": "Quick lift",
+  "description": "Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet.",
+  "aesthetic": true,
+  "default": false
+ },
+ {
+  "key": "quickrestock",
+  "category": "User options",
+  "short_key": "z",
+  "label": "Quick restock",
+  "description": "Using an empty item buys one with rupees: an arrow for 1 rupee, a bomb or magic powder for 5 rupees.",
+  "aesthetic": true,
+  "default": false
+ },
+ {
   "key": "textmode",
   "category": "User options",
   "short_key": "f",

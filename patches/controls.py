@@ -1,4 +1,5 @@
 import os
+import assembler
 from assembler import ASM, Assembler
 
 # Bank and address of the extra item buttons code (patches/controls.asm).
@@ -11,8 +12,24 @@ FARCALL_ADDR = 0x3FEF
 HUD_STUB_ADDR = 0x7EA0
 
 
-def addExtraItemButtons(rom):
-    """Lets X/Y/L1/R1/L2/R2 (or Select + A/B/d-pad) each use an item bound on the pause screen."""
+# Bank 2: free bytes after the code of the original game (ends at $7CA0).
+LIFT_STUB_ADDR = 0x7D00
+
+
+def fixShieldDisplay(rom):
+    """Link's sprite shows the shield he owns, also when it is not equipped (from Super Awakening)."""
+    rom.patch(0x00, 0x1A9A, ASM("ld a, [$C15A]"), ASM("ld a, [$DB44]"))
+
+
+def addControls(rom, settings):
+    """Extra item buttons and the quick dash/jump/lift/restock options, see controls.asm."""
+    assembler.const("ITEM_BUTTONS", 1 if settings.itembuttons else 0)
+    assembler.const("QUICK_DASH", 1 if settings.quickdash in ('dash', 'both') else 0)
+    assembler.const("QUICK_JUMP", 1 if settings.quickdash in ('jump', 'both') else 0)
+    assembler.const("QUICK_DOUBLE_TAP", 1 if settings.quickdash != 'none' else 0)
+    assembler.const("QUICK_LIFT", 1 if settings.quicklift else 0)
+    assembler.const("QUICK_RESTOCK", 1 if settings.quickrestock else 0)
+
     asm = Assembler()
     asm.processFile(os.path.dirname(__file__), "controls.asm", base_address=CONTROLS_ADDR, bank=CONTROLS_BANK)
     asm.link()
@@ -45,6 +62,26 @@ def addExtraItemButtons(rom):
         ret
     """ % (CONTROLS_ADDR, FARCALL_ADDR)), fill_nop=True)
 
+    if settings.quicklift:
+        # Where Link pushes against an object and the game checks for a liftable rock (02:72D1), tell the
+        # controls code. Keeps the original behaviour, including LADXR's removal of the "heavy" message.
+        skip_message = rom.banks[0x02][0x32D3] == 0x18  # patches.aesthetics.removeNagMessages turned the jr nz into a jr
+        rom.patch(0x02, 0x32D1, "FE20" + ("18" if skip_message else "20") + "25", ASM("call $%04X\nnop" % LIFT_STUB_ADDR))
+        rom.patch(0x02, LIFT_STUB_ADDR - 0x4000, "00" * 24, ASM("""
+            cp   $20
+            jr   nz, skip
+            ld   a, $01
+            ld   [$DE36], a
+            ld   a, $20
+            %s
+        skip:
+            inc  sp
+            inc  sp
+            jp   $72FA
+        """ % ("jr skip" if skip_message else "ret"), LIFT_STUB_ADDR), fill_nop=True)
+
+    if not settings.itembuttons:
+        return
     # DrawInventorySlots: in normal gameplay the HUD shows the items bound to Y and X instead of B and A.
     rom.patch(0x20, 0x1C9E, ASM("ld hl, $DB00\nadd hl, bc\nld a, [hl]"), ASM("call $%04X\nnop\nnop" % HUD_STUB_ADDR))
     rom.patch(0x20, HUD_STUB_ADDR - 0x4000, "00" * 30, ASM("""

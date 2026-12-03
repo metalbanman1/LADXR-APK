@@ -38,6 +38,10 @@ wP2Prev         := $DE2D
 wStatusToggle   := $DE2E  ; pause screen: keep the status panel open after a select tap
 wCtlInit2       := $DE2F  ; CTL_MAGIC2 when initialized
 wBind           := $DE30  ; 6 bytes: item bound to X, Y, L1, R1, L2, R2
+wTouchHeavy     := $DE36  ; set by the bank 2 collision code while Link pushes against a heavy rock
+wLiftTimer      := $DE37
+wTapTimer       := $DE38  ; double tap detection
+wTapDir         := $DE39
 
 sBindMagic      := $BF00
 sBind           := $BF01
@@ -88,8 +92,10 @@ ControlsReadJoypad:
     ld   a, c
     ld   [wP2Prev], a
 
+#IF ITEM_BUTTONS
     call MltKeepAlive
     call UpdateHud
+#ENDIF
 
     ld   a, [wGameplayType]
     cp   $0B                ; GAMEPLAY_WORLD
@@ -101,9 +107,11 @@ ControlsReadJoypad:
     xor  a
     ld   [wOwnerA], a
     ld   [wOwnerB], a
+#IF ITEM_BUTTONS
     ld   a, [wGameplayType]
     cp   $0C                ; GAMEPLAY_INVENTORY
     jp   z, PauseLogic
+#ENDIF
     xor  a
     ld   [wSelState], a
     ld   [wStatusToggle], a
@@ -292,6 +300,21 @@ SelectCombos:
     ret
 
 WorldLogic:
+#IF ITEM_BUTTONS
+    call BindingWorldLogic
+#ENDIF
+#IF QUICK_DOUBLE_TAP
+    call DoubleTap
+#ENDIF
+#IF QUICK_LIFT
+    call QuickLift
+#ENDIF
+#IF QUICK_RESTOCK
+    call QuickRestock
+#ENDIF
+    ret
+
+BindingWorldLogic:
     xor  a
     ld   [wStatusToggle], a
     call SelectCombos
@@ -358,6 +381,249 @@ WorldLogic:
     ld   a, e
     cp   EXTRA_COUNT
     jr   nz, .loop
+    ret
+
+; Uses item b right now (one frame press) through whichever of the A/B slots is free,
+; preferring the slot that does not hold the sword. Returns nz if the item was used.
+QuickUse:
+    ld   a, [wSlotA]
+    cp   b
+    jr   z, .pressA
+    ld   a, [wSlotB]
+    cp   b
+    jr   z, .pressB
+    ld   a, [wSlotA]
+    cp   $01                ; INVENTORY_SWORD
+    jr   z, .bFirst
+    call .tryA
+    ret  nz
+    jr   .tryB
+.bFirst:
+    call .tryB
+    ret  nz
+.tryA:
+    ldh  a, [hPressedMask]
+    and  $10
+    jr   nz, .fail
+    ld   a, [wOwnerA]
+    and  a
+    jr   nz, .fail
+    push bc
+    call RestoreA
+    pop  bc
+    ld   hl, wSlotA
+    call Borrow
+    ret  z
+    ld   [wBorrowA], a
+.pressA:
+    ld   c, $10
+    jr   .press
+.tryB:
+    ldh  a, [hPressedMask]
+    and  $20
+    jr   nz, .fail
+    ld   a, [wOwnerB]
+    and  a
+    jr   nz, .fail
+    push bc
+    call RestoreB
+    pop  bc
+    ld   hl, wSlotB
+    call Borrow
+    ret  z
+    ld   [wBorrowB], a
+.pressB:
+    ld   c, $20
+.press:
+    ldh  a, [hJoypad]
+    or   c
+    ldh  [hJoypad], a
+    ldh  a, [hPressedMask]
+    or   c
+    ldh  [hPressedMask], a
+    or   $FF                ; nz
+    ret
+.fail:
+    xor  a
+    ret
+
+; Double tap a direction: dash with the Pegasus boots, or jump with Roc's feather while holding the shield.
+TAP_HOLD_MAX    := $10      ; frames the first tap may be held
+TAP_WAIT_MAX    := $20      ; until the second tap must come
+DoubleTap:
+    ld   a, [wTapTimer]
+    and  a
+    jr   nz, .running
+    ; Start on a single direction press
+    ldh  a, [hJoypad]
+    and  $0F
+    ret  z
+    call IsSingleDirection
+    ret  nz
+    ld   [wTapDir], a
+    ld   a, $01
+    ld   [wTapTimer], a
+    ret
+.running:
+    cp   TAP_HOLD_MAX
+    jr   nc, .waiting
+    ; first tap still held?
+    ld   b, a
+    ldh  a, [hPressedMask]
+    and  $0F
+    jr   z, .released
+    ld   c, a
+    ld   a, [wTapDir]
+    cp   c
+    jr   nz, .reset
+    ld   a, b
+    inc  a
+    ld   [wTapTimer], a
+    cp   TAP_HOLD_MAX
+    ret  nz
+    jr   .reset             ; held too long
+.released:
+    ld   a, TAP_HOLD_MAX
+    ld   [wTapTimer], a
+    ret
+.waiting:
+    ld   b, a
+    ldh  a, [hJoypad]
+    and  $0F
+    jr   z, .wait
+    ld   c, a
+    ld   a, [wTapDir]
+    cp   c
+    jr   nz, .reset
+    xor  a
+    ld   [wTapTimer], a
+    jr   .trigger
+.wait:
+    ld   a, b
+    inc  a
+    ld   [wTapTimer], a
+    cp   TAP_WAIT_MAX
+    ret  nz
+.reset:
+    xor  a
+    ld   [wTapTimer], a
+    ret
+.trigger:
+#IF QUICK_JUMP
+    ; Holding the shield? Then jump.
+    ld   a, [wSlotA]
+    cp   $04                ; INVENTORY_SHIELD
+    jr   nz, .shieldNotA
+    ldh  a, [hPressedMask]
+    and  $10
+    jr   nz, .jump
+.shieldNotA:
+    ld   a, [wSlotB]
+    cp   $04
+    jr   nz, .noJump
+    ldh  a, [hPressedMask]
+    and  $20
+    jr   z, .noJump
+.jump:
+    ld   b, $0A             ; INVENTORY_ROCS_FEATHER
+    jp   QuickUse
+.noJump:
+#ENDIF
+#IF QUICK_DASH
+    ld   a, [$C14A]         ; wIsRunningWithPegasusBoots
+    and  a
+    ret  nz
+    ld   b, $08             ; INVENTORY_PEGASUS_BOOTS
+    call QuickUse
+    ret  z
+    ; Fully charged: the boots start running this frame
+    ld   a, $1F             ; MAX_PEGASUS_BOOTS_CHARGE - 1
+    ld   [$C14B], a         ; wPegasusBootsChargeMeter
+#ENDIF
+    ret
+
+; a = d-pad bits. z if exactly one direction.
+IsSingleDirection:
+    cp   $01
+    ret  z
+    cp   $02
+    ret  z
+    cp   $04
+    ret  z
+    cp   $08
+    ret
+
+; Pushing against a heavy rock for a moment lifts it, if you own the power bracelet.
+QuickLift:
+    ld   a, [wTouchHeavy]
+    and  a
+    jr   z, .notTouching
+    xor  a
+    ld   [wTouchHeavy], a
+    ld   a, [$DB43]         ; wPowerBraceletLevel
+    and  a
+    ret  z
+    ld   a, [wLiftTimer]
+    inc  a
+    ld   [wLiftTimer], a
+    cp   $08
+    ret  c
+    xor  a
+    ld   [wLiftTimer], a
+    ld   b, $03             ; INVENTORY_POWER_BRACELET
+    jp   QuickUse
+.notTouching:
+    ld   [wLiftTimer], a
+    ret
+
+; Using an empty item buys one with rupees: arrow 1, bomb 5, magic powder 5.
+QuickRestock:
+    ldh  a, [hJoypad]
+    and  $10
+    jr   z, .notA
+    ld   a, [wSlotA]
+    call .restock
+.notA:
+    ldh  a, [hJoypad]
+    and  $20
+    ret  z
+    ld   a, [wSlotB]
+.restock:
+    cp   $02                ; INVENTORY_BOMBS
+    jr   nz, .notBombs
+    ld   hl, $DB4D          ; wBombCount
+    ld   c, $05
+    jr   .buy
+.notBombs:
+    cp   $05                ; INVENTORY_BOW
+    jr   nz, .notBow
+    ld   hl, $DB45          ; wArrowCount
+    ld   c, $01
+    jr   .buy
+.notBow:
+    cp   $0C                ; INVENTORY_MAGIC_POWDER
+    ret  nz
+    ld   a, [$DB4B]         ; wHasToadstool
+    and  a
+    ret  nz
+    ld   hl, $DB4C          ; wMagicPowderCount
+    ld   c, $05
+.buy:
+    ld   a, [hl]
+    and  a
+    ret  nz                 ; not empty
+    ; Enough rupees (BCD, cost < 10)?
+    ld   a, [$DB5D]         ; wRupeeCountHigh
+    and  a
+    jr   nz, .afford
+    ld   a, [$DB5E]         ; wRupeeCountLow
+    cp   c
+    ret  c
+.afford:
+    ld   [hl], $01
+    ld   a, [$DB92]         ; wSubstractRupeeBufferLow
+    add  c
+    ld   [$DB92], a
     ret
 
 ; a = owner (extra index + 1). Returns nz if that extra button is still held.

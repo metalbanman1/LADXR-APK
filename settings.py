@@ -286,6 +286,17 @@ Turns all the phone booths into extra shops, and lowers the prices, and allows b
 On the pause screen, highlight an item and press the button (or Select + button) to bind it. The HUD shows the items on Y and X.
 Tapping Select still opens the map; on the pause screen a Select tap toggles the status panel.''',
                 aesthetic=True),
+            Setting('quickdash', 'User options', 'J', 'Quick dash/jump', options=[('none', '', 'Disabled'), ('dash', 'd', 'Dash'), ('jump', 'j', 'Jump'), ('both', 'b', 'Dash and jump')], default='none',
+                description='''Double tap a direction to use an item without equipping it, once you own it.
+[Dash] Run with the Pegasus Boots.
+[Jump] While holding the shield, jump with Roc's Feather.''',
+                aesthetic=True),
+            Setting('quicklift', 'User options', 'y', 'Quick lift', default=False,
+                description='Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet.',
+                aesthetic=True),
+            Setting('quickrestock', 'User options', 'z', 'Quick restock', default=False,
+                description='Using an empty item buys one with rupees: an arrow for 1 rupee, a bomb or magic powder for 5 rupees.',
+                aesthetic=True),
             Setting('textmode', 'User options', 'f', 'Text mode', options=[('fast', '', 'Fast'), ('default', 'd', 'Normal'), ('none', 'n', 'No-text'), ('notextbox', 'b', 'No text boxes')], default='fast',
                 description="""[Fast] Makes text appear twice as fast.
 [No-Text] Removes all text from the game
