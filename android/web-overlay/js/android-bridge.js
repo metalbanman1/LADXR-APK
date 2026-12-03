@@ -37,6 +37,44 @@
         return originalClick.call(this);
     };
 
+    // File inputs: the app opens the file picker, reads the file and hands its bytes back through
+    // ladxrReceiveFile, which puts the file in the input as if it had been picked normally.
+    function pickWithApp(input) {
+        if (!window.LADXRAndroid.pickFile || !input || input.type !== "file" || !input.id) return false;
+        window.LADXRAndroid.pickFile(input.id);
+        return true;
+    }
+    var originalInputClick = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function () {
+        if (pickWithApp(this)) return;
+        return originalInputClick.call(this);
+    };
+    document.addEventListener("click", function (event) {
+        var target = event.target;
+        if (!target || !target.closest) return;
+        var input = null;
+        if (target.matches && target.matches("input[type=file]")) {
+            input = target;
+        } else {
+            var label = target.closest("label[for]");
+            if (label) input = document.getElementById(label.htmlFor);
+        }
+        if (input && input.type === "file" && pickWithApp(input)) {
+            event.preventDefault();
+        }
+    }, true);
+    window.ladxrReceiveFile = function (inputId, name, base64) {
+        var input = document.getElementById(inputId);
+        if (!input) return;
+        var binary = atob(base64);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        var transfer = new DataTransfer();
+        transfer.items.add(new File([bytes], name));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+
     // A small bar at the top of the page showing where generated ROMs are saved.
     function addSaveFolderBar() {
         if (!window.LADXRAndroid.getSaveFolderName || document.getElementById("androidSaveFolder")) return;

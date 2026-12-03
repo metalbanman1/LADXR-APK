@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
     private static final int REQUEST_OPEN_FILE = 1;
     private static final int REQUEST_SAVE_FILE = 2;
     private static final int REQUEST_PICK_FOLDER = 3;
+    private static final int REQUEST_PICK_FILE = 4;
+    private static final int MAX_PICKED_FILE_SIZE = 16 * 1024 * 1024;
     private static final String PREFS = "ladxr";
     private static final String PREF_SAVE_FOLDER = "saveFolder";
 
@@ -71,6 +73,7 @@ public class MainActivity extends Activity {
     private byte[] pendingSaveData;
     private String pendingSaveName;
     private String pendingSaveMime;
+    private String pendingPickInput;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,7 +89,8 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        // Needed for <input type=file>: the system file picker returns content:// URIs.
+        settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
 
         webView.addJavascriptInterface(new Bridge(), "LADXRAndroid");
@@ -157,6 +161,12 @@ public class MainActivity extends Activity {
             if (resultCode == RESULT_OK && data != null && data.getData() != null && bytes != null) {
                 writeToUri(data.getData(), bytes, "Saved");
             }
+        } else if (requestCode == REQUEST_PICK_FILE) {
+            String inputId = pendingPickInput;
+            pendingPickInput = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && inputId != null) {
+                deliverPickedFile(inputId, data.getData());
+            }
         } else if (requestCode == REQUEST_PICK_FOLDER) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 Uri folder = data.getData();
@@ -197,6 +207,53 @@ public class MainActivity extends Activity {
             }
             final String toast = message;
             runOnUiThread(() -> Toast.makeText(this, toast, Toast.LENGTH_SHORT).show());
+        }).start();
+    }
+
+    // --- File inputs: the app reads the picked file and hands the bytes to the page ---
+
+    private void pickFileFor(String inputId) {
+        pendingPickInput = inputId;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            startActivityForResult(intent, REQUEST_PICK_FILE);
+        } catch (ActivityNotFoundException e) {
+            pendingPickInput = null;
+            Toast.makeText(this, "No file picker available", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private String displayName(Uri uri) {
+        try (android.database.Cursor cursor = getContentResolver().query(uri,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) return cursor.getString(0);
+        } catch (RuntimeException ignored) {
+        }
+        String last = uri.getLastPathSegment();
+        return last != null ? last : "file";
+    }
+
+    private void deliverPickedFile(String inputId, Uri uri) {
+        new Thread(() -> {
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IOException("could not open the file");
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                byte[] buffer = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buffer)) > 0) {
+                    bytes.write(buffer, 0, n);
+                    if (bytes.size() > MAX_PICKED_FILE_SIZE) throw new IOException("file is too large");
+                }
+                String name = displayName(uri);
+                String base64 = Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
+                String script = "window.ladxrReceiveFile && ladxrReceiveFile("
+                        + org.json.JSONObject.quote(inputId) + ", " + org.json.JSONObject.quote(name) + ", \"" + base64 + "\")";
+                runOnUiThread(() -> webView.evaluateJavascript(script, null));
+            } catch (IOException | SecurityException e) {
+                runOnUiThread(() -> Toast.makeText(this, "Could not read the file: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
         }).start();
     }
 
@@ -313,6 +370,12 @@ public class MainActivity extends Activity {
         public String getSaveFolderName() {
             Uri folder = getSaveFolder();
             return folder == null ? "" : folderName(folder);
+        }
+
+        /** Opens the system file picker for the page's file input with this id. */
+        @JavascriptInterface
+        public void pickFile(String inputId) {
+            runOnUiThread(() -> pickFileFor(inputId));
         }
 
         @JavascriptInterface
