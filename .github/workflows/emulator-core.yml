@@ -1,0 +1,33 @@
+name: Emulator core
+
+on:
+  push:
+    paths: ["emulator-core/**", ".github/workflows/emulator-core.yml"]
+  pull_request:
+    paths: ["emulator-core/**", ".github/workflows/emulator-core.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install build tools
+      run: sudo apt-get update && sudo apt-get install -y bison libpng-dev bsdextrautils
+    - name: Install RGBDS
+      run: |
+        git clone --depth 1 --branch v0.9.4 https://github.com/gbdev/rgbds /tmp/rgbds
+        make -C /tmp/rgbds -j"$(nproc)"
+        sudo make -C /tmp/rgbds install PREFIX=/usr/local
+    - name: Build and test
+      env:
+        ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+      run: emulator-core/build.sh all
+    - uses: actions/upload-artifact@v4
+      with:
+        name: sameboy-extra-buttons-core
+        path: emulator-core/dist/*
+        if-no-files-found: error

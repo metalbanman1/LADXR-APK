@@ -21,6 +21,7 @@ import patches.owl
 import patches.bank3e
 import patches.bank3f
 import patches.inventory
+import patches.controls
 import patches.witch
 import patches.tarin
 import patches.fishingMinigame
@@ -263,6 +264,9 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         patches.health.limitHitChallange(rom)
 
     patches.inventory.songSelectAfterOcarinaSelect(rom)
+    patches.controls.fixShieldDisplay(rom)
+    if settings.itembuttons or settings.quickdash != 'none' or settings.quicklift or settings.quickrestock:
+        patches.controls.addControls(rom, settings)
     if settings.quickswap == 'a':
         patches.core.quickswap(rom, 1)
     elif settings.quickswap == 'b':

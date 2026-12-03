@@ -973,11 +973,69 @@ var options =
   ]
  },
  {
+  "key": "itembuttons",
+  "category": "User options",
+  "short_key": "U",
+  "label": "Extra item buttons",
+  "description": "Up to 6 more buttons that each use an item: X, Y, L, R, L2 and R2 with the \"SameBoy (Extra Buttons)\" RetroArch core, or hold Select and press A, B, Left, Right, Up or Down on any emulator.\nOn the pause screen, highlight an item and press the button (or Select + button) to bind it; bindings are kept per save file. The HUD shows the items on Y and X.\nTapping Select still opens the map; on the pause screen a Select tap toggles the status panel.",
+  "aesthetic": true,
+  "default": false
+ },
+ {
+  "key": "quickdash",
+  "category": "User options",
+  "short_key": "J",
+  "label": "Quick dash/jump",
+  "description": "Double tap a direction to use an item without equipping it, once you own it.\n[Dash] Run with the Pegasus Boots.\n[Jump] While holding the shield, jump with Roc's Feather.",
+  "aesthetic": true,
+  "default": "none",
+  "options": [
+   {
+    "key": "none",
+    "short": "",
+    "label": "Disabled"
+   },
+   {
+    "key": "dash",
+    "short": "d",
+    "label": "Dash"
+   },
+   {
+    "key": "jump",
+    "short": "j",
+    "label": "Jump"
+   },
+   {
+    "key": "both",
+    "short": "b",
+    "label": "Dash and jump"
+   }
+  ]
+ },
+ {
+  "key": "quicklift",
+  "category": "User options",
+  "short_key": "y",
+  "label": "Quick lift",
+  "description": "Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet.",
+  "aesthetic": true,
+  "default": false
+ },
+ {
+  "key": "quickrestock",
+  "category": "User options",
+  "short_key": "z",
+  "label": "Quick restock",
+  "description": "Using an empty item buys one with rupees: an arrow for 1 rupee, a bomb or magic powder for 5 rupees.",
+  "aesthetic": true,
+  "default": false
+ },
+ {
   "key": "textmode",
   "category": "User options",
   "short_key": "f",
   "label": "Text mode",
-  "description": "[Fast] Makes text appear twice as fast.\n[No-Text] Removes all text from the game\n[No text boxes] Removes most of the text boxes from the game when receiving an item",
+  "description": "[Fast] Makes text appear twice as fast.\n[No-Text] Removes all text from the game\n[No text boxes] Removes the text box when receiving an item (chests, dropped items, trade items)",
   "aesthetic": true,
   "default": "fast",
   "options": [
@@ -1064,77 +1122,98 @@ var options =
    {
     "key": "AgesGirl.bin",
     "short": "AgesGirl.bin>",
-    "label": "AgesGirl"
-   },
-   {
-    "key": "BasicNew.png",
-    "short": "BasicNew.png>",
-    "label": "BasicNew"
+    "label": "AgesGirl",
+    "meta": "Zero Meaning"
    },
    {
     "key": "Bowwow.bin",
     "short": "Bowwow.bin>",
-    "label": "Bowwow"
+    "label": "Bowwow",
+    "meta": "Linker"
+   },
+   {
+    "key": "Braixen.bin",
+    "short": "Braixen.bin>",
+    "label": "Braixen",
+    "meta": "WildCard78"
    },
    {
     "key": "Bunny.bin",
     "short": "Bunny.bin>",
-    "label": "Bunny"
+    "label": "Bunny",
+    "meta": "Linker"
    },
    {
     "key": "GrandmaUlrira.bin",
     "short": "GrandmaUlrira.bin>",
-    "label": "GrandmaUlrira"
+    "label": "GrandmaUlrira",
+    "meta": "Zero Meaning"
    },
    {
     "key": "Kirby.bin",
     "short": "Kirby.bin>",
-    "label": "Kirby"
+    "label": "Kirby",
+    "meta": "Zero Meaning"
+   },
+   {
+    "key": "Kris.bin",
+    "short": "Kris.bin>",
+    "label": "Kris",
+    "meta": "Mystical"
    },
    {
     "key": "LuckwurstJoe.bin",
     "short": "LuckwurstJoe.bin>",
-    "label": "LuckwurstJoe"
+    "label": "LuckwurstJoe",
+    "meta": "Nekoni, LuckwurstJoe"
    },
    {
     "key": "Luigi.bin",
     "short": "Luigi.bin>",
-    "label": "Luigi"
+    "label": "Luigi",
+    "meta": "Linker"
    },
    {
     "key": "MMLink.bin",
     "short": "MMLink.bin>",
-    "label": "MMLink"
+    "label": "MMLink",
+    "meta": "Spikey-Valentine, Thunder Wool, and Techokami"
    },
    {
     "key": "Marin.bin",
     "short": "Marin.bin>",
-    "label": "Marin"
+    "label": "Marin",
+    "meta": "Zero Meaning"
    },
    {
     "key": "MarinAlpha.bin",
     "short": "MarinAlpha.bin>",
-    "label": "MarinAlpha"
+    "label": "MarinAlpha",
+    "meta": "Zero Meaning"
    },
    {
     "key": "Mario.bin",
     "short": "Mario.bin>",
-    "label": "Mario"
+    "label": "Mario",
+    "meta": "Linker"
    },
    {
     "key": "Martha.bin",
     "short": "Martha.bin>",
-    "label": "Martha"
+    "label": "Martha",
+    "meta": "Zero Meaning"
    },
    {
     "key": "Matty.bin",
     "short": "Matty.bin>",
-    "label": "Matty"
+    "label": "Matty",
+    "meta": "Madam Materia"
    },
    {
     "key": "Meme.bin",
     "short": "Meme.bin>",
-    "label": "Meme"
+    "label": "Meme",
+    "meta": "Linker"
    },
    {
     "key": "Moblin.bin",
@@ -1144,17 +1223,31 @@ var options =
    {
     "key": "NESLink.bin",
     "short": "NESLink.bin>",
-    "label": "NESLink"
+    "label": "NESLink",
+    "meta": "Zero Meaning"
    },
    {
     "key": "Ninten.bin",
     "short": "Ninten.bin>",
-    "label": "Ninten"
+    "label": "Ninten",
+    "meta": "Swordy"
+   },
+   {
+    "key": "Noelle.bin",
+    "short": "Noelle.bin>",
+    "label": "Noelle"
+   },
+   {
+    "key": "Ralsei.bin",
+    "short": "Ralsei.bin>",
+    "label": "Ralsei",
+    "meta": "Mystical"
    },
    {
     "key": "Richard.bin",
     "short": "Richard.bin>",
-    "label": "Richard"
+    "label": "Richard",
+    "meta": "Linker"
    },
    {
     "key": "Ricky.bin",
@@ -1164,37 +1257,50 @@ var options =
    {
     "key": "Rooster.bin",
     "short": "Rooster.bin>",
-    "label": "Rooster"
+    "label": "Rooster",
+    "meta": "Zero Meaning"
    },
    {
     "key": "Rosa.bin",
     "short": "Rosa.bin>",
-    "label": "Rosa"
+    "label": "Rosa",
+    "meta": "Jill"
    },
    {
     "key": "Saria.bin",
     "short": "Saria.bin>",
-    "label": "Saria"
+    "label": "Saria",
+    "meta": "MoonSuccubus"
    },
    {
     "key": "Sig.bin",
     "short": "Sig.bin>",
-    "label": "Sig"
+    "label": "Sig",
+    "meta": "Madam Materia and Techokami"
+   },
+   {
+    "key": "SpongeBob.bin",
+    "short": "SpongeBob.bin>",
+    "label": "SpongeBob",
+    "meta": "PK Kim"
    },
    {
     "key": "Subrosian.bin",
     "short": "Subrosian.bin>",
-    "label": "Subrosian"
+    "label": "Subrosian",
+    "meta": "Zero Meaning"
    },
    {
     "key": "Tarin.bin",
     "short": "Tarin.bin>",
-    "label": "Tarin"
+    "label": "Tarin",
+    "meta": "Linker"
    },
    {
     "key": "X.bin",
     "short": "X.bin>",
-    "label": "X"
+    "label": "X",
+    "meta": "AhziDahaka"
    }
   ]
  },
@@ -1295,7 +1401,7 @@ var options =
   "category": "User options",
   "short_key": "M",
   "label": "Music",
-  "description": "\n[Random] Randomizes overworld and dungeon music.\n[Disable] No music in the whole game.\n[Tone shifted] Tone shifts the musics, making it sound different",
+  "description": "\n[Random] Randomizes overworld and dungeon music.\n[Disable] No music in the whole game.\n[Tone shifted] Tone shifts the musics, making it sound different\n[FinalFantasyAdventure] Imports various songs from Final Fantasy Adventure",
   "aesthetic": true,
   "default": "",
   "options": [
@@ -1318,6 +1424,11 @@ var options =
     "key": "shifted",
     "short": "s",
     "label": "Tone shifted"
+   },
+   {
+    "key": "ffa",
+    "short": "f",
+    "label": "FinalFantasyAdventure"
    }
   ]
  }
