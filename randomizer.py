@@ -1,4 +1,5 @@
 import argparse
+import progress
 import random
 import zipfile
 import os
@@ -66,6 +67,7 @@ class Randomizer:
             filename = args.output_filename
             if filename is None:
                 filename = "LADXR_%s.gbc" % (binascii.hexlify(self.seed).decode("ascii").upper())
+            progress.report(97, "Saving the ROM")
             rom.save(filename, name="LADXR")
 
         if (args.spoilerformat != "none" or args.log_directory) and not settings.race:
@@ -210,7 +212,9 @@ class RandomItemPlacer(ItemPlacer):
         rnd.shuffle(dungeon_keys)
 
         bail_counter = 0
+        total = max(1, sum(self._item_pool.values()))
         while self._item_pool:
+            progress.report(10 + 50 * (total - sum(self._item_pool.values())) / total, "Placing items")
             assert sum(self._item_pool.values()) == len(self._spots)
             if dungeon_keys:
                 success = self.placeSpecificItem(dungeon_keys[0], rnd)
@@ -321,7 +325,9 @@ class ForwardItemPlacer(ItemPlacer):
                 print(k, v)
         assert sum(self._item_pool.values()) == len(self._spots), "%d != %d" % (sum(self._item_pool.values()), len(self._spots))
         bail_counter = 0
+        total = max(1, sum(self._item_pool.values()))
         while self._item_pool:
+            progress.report(10 + 50 * (total - sum(self._item_pool.values())) / total, "Placing items")
             if not self._placeItem(rnd):
                 bail_counter += 1
                 if bail_counter > 30:
