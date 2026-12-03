@@ -9,6 +9,12 @@ bundled in the APK, so no internet connection is needed.
 
 ## Getting the APK
 
+The easiest way: the repository's **Releases** page has `LADXR.apk` and the RetroArch core
+for each version. A release is made by pushing a version tag
+(`git tag v1.2.0 && git push origin v1.2.0`), see `.github/workflows/release.yml`.
+
+Every push also builds the app:
+
 Every push builds the app with GitHub Actions (`.github/workflows/android-apk.yml`).
 Open the workflow run on GitHub, download the `LADXR-apk` artifact, unzip it and install
 `LADXR.apk` on the device (allow "install unknown apps" for your browser/file manager).
