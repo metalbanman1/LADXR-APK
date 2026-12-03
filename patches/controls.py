@@ -21,8 +21,8 @@ def fixShieldDisplay(rom):
     rom.patch(0x00, 0x1A9A, ASM("ld a, [$C15A]"), ASM("ld a, [$DB44]"))
 
 
-def addControls(rom, settings):
-    """Extra item buttons and the quick dash/jump/lift/restock options, see controls.asm."""
+def setConstants(settings):
+    """Assembler constants for controls.asm, and for the bank $3E main loop hook (multiworld.asm)."""
     assembler.const("ITEM_BUTTONS", 1 if settings.itembuttons else 0)
     assembler.const("QUICK_DASH", 1 if settings.quickdash in ('dash', 'both') else 0)
     assembler.const("QUICK_JUMP", 1 if settings.quickdash in ('jump', 'both') else 0)
@@ -30,6 +30,10 @@ def addControls(rom, settings):
     assembler.const("QUICK_LIFT", 1 if settings.quicklift else 0)
     assembler.const("QUICK_RESTOCK", 1 if settings.quickrestock else 0)
 
+
+def addControls(rom, settings):
+    """Extra item buttons and the quick dash/jump/lift/restock options, see controls.asm.
+    setConstants() must have been called before."""
     asm = Assembler()
     asm.processFile(os.path.dirname(__file__), "controls.asm", base_address=CONTROLS_ADDR, bank=CONTROLS_BANK)
     asm.link()

@@ -15,7 +15,7 @@ Always on: Link's sprite shows the shield you own even when it isn't equipped.
 ## Extra item buttons
 
 **Binding:** open the pause screen, move the cursor to an item and press the button you want
-it on. A and B work as in the normal game (the item swaps into the A/B box). Pressing the
+it on. A small label (X, Y, L1, R1, L2, R2) next to each item shows where it's bound. A and B work as in the normal game (the item swaps into the A/B box). Pressing the
 ocarina's button again while the ocarina is highlighted selects the next song you know.
 
 **Playing:** press the button to use its item; hold it for items you hold (shield, sword charge).

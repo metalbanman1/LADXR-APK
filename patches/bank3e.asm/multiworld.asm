@@ -1,6 +1,11 @@
 ; Handle the multiworld link (mostly removed, but lolzols still use this)
 
 MainLoop:
+#IF ITEM_BUTTONS
+    ; Extra item buttons (patches/controls.asm): draw the pause screen binding markers
+    ld   hl, $6003              ; ControlsAfterFrame in bank $37
+    call $3FEF                  ; FarCall37
+#ENDIF
     ; Check if the gameplay is world
     ld   a, [$DB95]
     cp   $0B
