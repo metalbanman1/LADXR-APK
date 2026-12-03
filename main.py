@@ -4,6 +4,7 @@ import json
 import randomizer
 import logic.main
 import spoilerLog
+import progress
 import argparse
 from utils import Error
 from settings import Settings
@@ -141,6 +142,7 @@ def main(mainargs: Optional[List[str]] = None) -> None:
     retry_count = 0
     while True:
         try:
+            progress.report(5, "Setting up the world" + (" (attempt %d)" % (retry_count + 1) if retry_count else ""))
             r = randomizer.Randomizer(args, settings, seed=userSeed)
             seed = binascii.hexlify(r.seed).decode("ascii").upper()
             break
@@ -154,6 +156,7 @@ def main(mainargs: Optional[List[str]] = None) -> None:
                 sys.exit(1)
             print("Failed (%s), trying again: %d" % (e, retry_count))
 
+    progress.report(100, "Done")
     print("Seed: %s" % (seed))
 
 

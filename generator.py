@@ -1,4 +1,5 @@
 import binascii
+import progress
 import importlib.util
 import importlib.machinery
 import os
@@ -62,6 +63,7 @@ import locations.keyLocation
 
 # Function to generate a final rom, this patches the rom with all required patches
 def generateRom(args, settings, seed, logic, *, rnd=None):
+    progress.report(60, "Loading the ROM")
     print("Loading: %s" % (args.input_filename))
     rom = ROMWithTables(open(args.input_filename, 'rb'))
 
@@ -97,6 +99,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.phone.patchPhone(rom)
     patches.photographer.fixPhotographer(rom)
     patches.core.bugfixWrittingWrongRoomStatus(rom)
+    progress.report(62, "Patching the game")
     patches.core.bugfixBossroomTopPush(rom)
     patches.core.bugfixPowderBagSprite(rom)
     patches.core.bugfixTreasureJingleInterruptedByKirby(rom)
@@ -137,6 +140,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     if settings.dungeon_beaks == "removed":
         patches.owl.removeDungeonOwlBeakRequirement(rom)
     if settings.owlstatues in ("dungeon", "both"):
+        progress.report(70, "Patching the game")
         patches.owl.upgradeDungeonOwlStatues(rom)
     if settings.owlstatues in ("overworld", "both"):
         patches.owl.upgradeOverworldOwlStatues(rom)
@@ -177,6 +181,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         patches.dungeon.removeNightmareKeyDoors(rom)
     # patches.reduceRNG.slowdownThreeOfAKind(rom)
     patches.reduceRNG.fixHorseHeads(rom)
+    progress.report(78, "Placing items in the ROM")
     patches.bomb.onlyDropBombsWhenHaveBombs(rom)
     patches.colorBook.fixColorBook(rom)
     patches.aesthetics.noSwordMusic(rom)
@@ -212,6 +217,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     if settings.textmode == 'notextbox':
         patches.chest.shortenDungeonItemTexts(rom)
         patches.aesthetics.fastText(rom)
+        progress.report(85, "Patching the game")
         patches.aesthetics.removeDungeonTexts(rom)
     if not settings.nagmessages:
         patches.aesthetics.removeNagMessages(rom)
@@ -247,6 +253,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         rom.texts[0x030] = utils.formatText("Only %d {RUPEES}!" % (100,), ask="Buy  No Way")
         rom.texts[0x02C] = utils.formatText("Only %d {RUPEES}!" % (200,), ask="Buy  No Way")
         # Add a telephone in the primary shop
+        progress.report(90, "Patching the game")
         import roomEditor
         re = roomEditor.RoomEditor(rom, 0x2A1)
         re.entities.append((1, 6, 0x80))
@@ -313,6 +320,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.aesthetics.updateSpriteData(rom)
     if args.doubletrouble:
         patches.enemies.doubleTrouble(rom)
+    progress.report(95, "Finishing the ROM")
     for pymod in pymods:
         pymod.postPatch(rom)
     return rom

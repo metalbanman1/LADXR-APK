@@ -93,8 +93,48 @@ function downloadSpoilers()
     element.click();
 }
 
+// Progress reported by the randomizer (see progress.py and worker.js)
+var progressState = null;
+
+function startProgress()
+{
+    progressState = {start: Date.now(), last: Date.now(), percent: 0, text: "", real: false};
+    if (ID("generatingprogress")) ID("generatingprogress").value = 0;
+    if (ID("generatingstatus")) ID("generatingstatus").innerText = "";
+    updateProgressStatus();
+}
+
+function seedProgress(data)
+{
+    if (!progressState) return;
+    progressState.real = true;
+    progressState.last = Date.now();
+    progressState.percent = data.percent;
+    progressState.text = data.text;
+    if (ID("generatingprogress")) ID("generatingprogress").value = data.percent * 10;
+    if (ID("generatingtext")) ID("generatingtext").innerText = data.text + " (" + data.percent + "%)";
+    updateProgressStatus();
+}
+
+function updateProgressStatus()
+{
+    if (!progressState || !ID("generatingdialog").checked) return;
+    var now = Date.now();
+    var elapsed = Math.round((now - progressState.start) / 1000);
+    var idle = Math.round((now - progressState.last) / 1000);
+    var status = elapsed + " s";
+    if (idle >= 30)
+        status += " - no progress for " + idle + " s. It may be stuck: if this keeps going, close and restart the app.";
+    else if (idle >= 10)
+        status += " - still working on this step...";
+    if (ID("generatingstatus")) ID("generatingstatus").innerText = status;
+    setTimeout(updateProgressStatus, 500);
+}
+
 function randomGenerationString()
 {
+    if (progressState && progressState.real)
+        return;
     if (Math.random() < 0.8)
     {
         var items = ["Power bracelet", "Shield", "Bow", "Hookshot", "Magic Rod", "Pegasus Boots", "Ocarina", "Feather", "Shovel", "Magic Powder", "Bomb", "Sword", "Flippers", "Medicine", "Tail Key", "Angler Key", "Face Key", "Bird Key", "Slime Key", "Gold Leaf", "Rupees", "Seashell", "Message", "Gel", "Boomerang", "Heart Piece", "Bowwow", "Arrows", "Single Arrow", "Max Powder Upgrade", "Max Bombs Upgrade", "Max Arrows Upgrade", "Red Tunic", "Blue Tunic", "Heart Container", "Toadstool", "Small Key", "Nightmare Key", "Map", "Compass", "Stone Beak", "Instrument"];
@@ -391,6 +431,7 @@ function getRomChecksum(array)
 async function startRomGeneration()
 {
     ID("generatingdialog").checked = true;
+    startProgress();
     randomGenerationString();
     var args = ["--short", updateSettingsString()];
     var data = {"input.gbc": romArray, "args": args, "id": 0};
@@ -425,6 +466,8 @@ async function postToWorker(data)
                 seedComplete(event.data);
             else if (event.data.type == "stdout")
                 seedStdout(event.data.message);
+            else if (event.data.type == "progress")
+                seedProgress(event.data);
             else
                 console.log(event.data);
         }

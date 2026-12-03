@@ -9,12 +9,20 @@ function jsprint(...args)
     self.postMessage({type: "stdout", message: args.join(" ")});
 }
 
+function reportProgress(percent, text)
+{
+    self.postMessage({type: "progress", percent: percent, text: text});
+}
+
 async function loadPyodideAndPackages() {
+    reportProgress(0, "Starting Python");
     self.pyodide = await loadPyodide();
-    console.log("Loading ladxr.tar.gz");
+    reportProgress(1, "Loading Pillow");
     await self.pyodide.loadPackage("pillow")
+    reportProgress(2, "Unpacking the randomizer");
+    console.log("Loading ladxr.tar.gz");
     await self.pyodide.unpackArchive(await(await fetch("ladxr.tar.gz")).arrayBuffer(), "gztar");
-    self.pyodide.runPython("import js;import builtins;builtins.print = js.jsprint;");
+    self.pyodide.runPython("import js;import builtins;builtins.print = js.jsprint;import progress;progress.set_callback(js.reportProgress)");
     self.pyladxr = self.pyodide.pyimport("main");
 }
 let pyodideReadyPromise = loadPyodideAndPackages();
@@ -32,6 +40,7 @@ self.onmessage = async (event) => {
             self.pyodide.FS.writeFile("gfx/custom.png", event.data["gfx.png"]);
         }
         stdout = [];
+        reportProgress(3, "Starting");
         console.log("Started randomizer:", event.data.args)
         self.pyladxr.main(["/input.gbc", "--output", "/output.gbc", "--spoilerfilename", "/spoiler.txt"].concat(event.data["args"]));
         var seed = "???";
