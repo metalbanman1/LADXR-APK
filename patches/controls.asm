@@ -1292,6 +1292,33 @@ ControlsAfterFrame:
     ld   d, e
 .place:
     ld   e, a
+    ; An item on several buttons: each further label goes 7 pixels lower
+    push hl
+    push bc
+    ld   hl, wBind
+    ld   b, $00
+    add  hl, bc
+    ld   a, [hl]            ; this button's item
+    ld   b, c               ; buttons before this one
+    ld   hl, wBind
+.dupLoop:
+    inc  b
+    dec  b
+    jr   z, .dupDone
+    cp   [hl]
+    jr   nz, .dupNext
+    push af
+    ld   a, d
+    add  a, 7
+    ld   d, a
+    pop  af
+.dupNext:
+    inc  hl
+    dec  b
+    jr   .dupLoop
+.dupDone:
+    pop  bc
+    pop  hl
     ld   a, d
     ldi  [hl], a            ; Y
     ld   a, e
