@@ -14,8 +14,13 @@ Open the workflow run on GitHub, download the `LADXR-apk` artifact, unzip it and
 `LADXR.apk` on the device (allow "install unknown apps" for your browser/file manager).
 
 Using the app: tap **Select input ROM** and pick your Link's Awakening DX v1.0 (English)
-`.gbc` file, choose your settings, tap **Randomize!**, then pick where to save the
-generated ROM. The input ROM is remembered between launches.
+`.gbc` file, choose your settings and tap **Randomize!**. The input ROM is remembered
+between launches.
+
+Saving: the first time, the app asks whether to pick a folder (for example your emulator's
+ROM folder) or save just this file. With a folder picked, every generated ROM and spoiler log
+is saved there directly. The bar at the top of the page shows the folder and lets you change
+it, or go back to asking each time.
 
 ## Signing
 
