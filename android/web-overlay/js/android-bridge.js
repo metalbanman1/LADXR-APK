@@ -100,17 +100,72 @@
         };
         window.ladxrRefreshSaveFolder();
     }
-    // On a touch screen a tap shows the hint of the ROM/Randomize buttons and hides the other button.
-    function removeButtonHints() {
-        ["rom", "submitbutton"].forEach(function (id) {
-            var element = document.getElementById(id);
-            var container = element && element.closest(".tooltip");
-            if (container) container.classList.remove("tooltip");
+    // Hints: on a touch screen a tap shows a hover hint over the controls next to it. Instead, each
+    // hint gets a small "?" button that shows it in a popup.
+    function showHint(text) {
+        var overlay = document.createElement("div");
+        overlay.style.cssText = "position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px";
+        var box = document.createElement("div");
+        box.style.cssText = "background: #fff; color: #111; border-radius: 8px; padding: 16px; max-width: 520px; max-height: 80vh; overflow: auto; box-shadow: 0 4px 16px rgba(0,0,0,0.3)";
+        var body = document.createElement("div");
+        body.style.cssText = "white-space: pre-line; margin-bottom: 12px";
+        body.textContent = text;
+        var ok = document.createElement("button");
+        ok.textContent = "OK";
+        ok.className = "primary";
+        ok.style.cssText = "margin: 0; float: right";
+        box.appendChild(body);
+        box.appendChild(ok);
+        overlay.appendChild(box);
+        function close() { overlay.remove(); }
+        ok.onclick = close;
+        overlay.onclick = function (event) { if (event.target === overlay) close(); };
+        document.body.appendChild(overlay);
+    }
+    function convertHints(root) {
+        var hinted = (root.matches && root.matches(".tooltip[aria-label]")) ? [root] : [];
+        if (root.querySelectorAll) hinted = hinted.concat(Array.prototype.slice.call(root.querySelectorAll(".tooltip[aria-label]")));
+        hinted.forEach(function (element) {
+            var text = (element.getAttribute("aria-label") || "").trim();
+            element.classList.remove("tooltip");
+            if (!text || element.querySelector(":scope > .hint-button")) return;
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "hint-button";
+            button.textContent = "?";
+            button.setAttribute("aria-label", "Explain");
+            button.style.cssText = "flex: 0 0 auto; width: 2em; min-width: 2em; height: 2em; margin: auto 4px; padding: 0; border-radius: 50%; font-weight: bold; line-height: 2em; align-self: center";
+            button.onclick = function (event) { event.preventDefault(); event.stopPropagation(); showHint(text); };
+            if (element.querySelector("#romlabel, #submitbutton")) {
+                // The two big buttons: put the "?" on the same line
+                element.style.display = "flex";
+                element.style.alignItems = "center";
+                var control = element.querySelector("#romlabel, #submitbutton");
+                control.style.flex = "1 1 auto";
+                control.style.width = "auto";
+            } else {
+                if (getComputedStyle(element).display !== "flex") {
+                    element.style.display = "flex";
+                    element.style.alignItems = "center";
+                }
+                // Let the setting's field fill the row, as before
+                Array.prototype.forEach.call(element.querySelectorAll(":scope > select, :scope > input:not([type=checkbox])"), function (field) {
+                    field.style.flex = "1 1 auto";
+                    field.style.minWidth = "0";
+                });
+            }
+            element.appendChild(button);
         });
     }
     function onReady() {
         addSaveFolderBar();
-        removeButtonHints();
+        convertHints(document.body);
+        // Settings are built after the page loads
+        new MutationObserver(function (mutations) {
+            mutations.forEach(function (mutation) {
+                mutation.addedNodes.forEach(function (node) { if (node.nodeType === 1) convertHints(node); });
+            });
+        }).observe(document.body, { childList: true, subtree: true });
     }
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", onReady);
