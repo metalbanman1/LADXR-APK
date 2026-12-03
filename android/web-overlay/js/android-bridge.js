@@ -100,10 +100,22 @@
         };
         window.ladxrRefreshSaveFolder();
     }
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", addSaveFolderBar);
-    } else {
+    // On a touch screen a tap shows the hint of the ROM/Randomize buttons and hides the other button.
+    function removeButtonHints() {
+        ["rom", "submitbutton"].forEach(function (id) {
+            var element = document.getElementById(id);
+            var container = element && element.closest(".tooltip");
+            if (container) container.classList.remove("tooltip");
+        });
+    }
+    function onReady() {
         addSaveFolderBar();
+        removeButtonHints();
+    }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", onReady);
+    } else {
+        onReady();
     }
 
     // Download links that the user taps directly.

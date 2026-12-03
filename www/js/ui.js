@@ -292,7 +292,7 @@ function checkStoredRom()
             {
                 romArray = array;
                 storedRomArray = array;
-                setValidRom(true, "ROM has been loaded");
+                setValidRom(true, "ROM loaded &#10003; (tap to change)");
             }
             else
             {
@@ -375,6 +375,8 @@ function setValidRom(valid, msg)
         ID("romlabel").classList.add("selectromwarning");
     if (msg)
         ID("romlabel").innerHTML = msg;
+    else if (valid)
+        ID("romlabel").innerHTML = "ROM loaded &#10003; (tap to change)";
     else
         ID("romlabel").innerHTML = "Select input ROM";
 }
