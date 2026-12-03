@@ -19,7 +19,8 @@ it on. A and B work as in the normal game (the item swaps into the A/B box). Pre
 ocarina's button again while the ocarina is highlighted selects the next song you know.
 
 **Playing:** press the button to use its item; hold it for items you hold (shield, sword charge).
-The HUD shows the items on **Y** (left box) and **X** (right box).
+The HUD shows the items on **Y** (left box) and **X** (right box), labelled Y and X; the pause screen
+keeps showing B and A.
 
 **Which emulator:** the Game Boy only has 8 buttons, so the extra buttons need help from the emulator:
 
@@ -30,8 +31,9 @@ The HUD shows the items on **Y** (left box) and **X** (right box).
   a tap opens/closes the status panel.
   Tip: map a shoulder button to Select in your emulator.
 
-Bindings are stored in the cartridge save RAM, so they survive restarts and are shared by all
-save files.
+Bindings are saved per save file, in a part of the cartridge save RAM the original game never
+uses (RAM bank 1). They're kept immediately, without saving the game. A new file in the same slot
+(different name) starts without bindings.
 
 ## How it works
 

@@ -283,7 +283,7 @@ Turns all the phone booths into extra shops, and lowers the prices, and allows b
                 aesthetic=True),
             Setting('itembuttons', 'User options', 'U', 'Extra item buttons', default=False,
                 description='''Up to 6 more buttons that each use an item: X, Y, L, R, L2 and R2 with the "SameBoy (Extra Buttons)" RetroArch core, or hold Select and press A, B, Left, Right, Up or Down on any emulator.
-On the pause screen, highlight an item and press the button (or Select + button) to bind it. The HUD shows the items on Y and X.
+On the pause screen, highlight an item and press the button (or Select + button) to bind it; bindings are kept per save file. The HUD shows the items on Y and X.
 Tapping Select still opens the map; on the pause screen a Select tap toggles the status panel.''',
                 aesthetic=True),
             Setting('quickdash', 'User options', 'J', 'Quick dash/jump', options=[('none', '', 'Disabled'), ('dash', 'd', 'Dash'), ('jump', 'j', 'Jump'), ('both', 'b', 'Dash and jump')], default='none',

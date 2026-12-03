@@ -17,7 +17,9 @@
 ;  game leaves normal gameplay (pause screen, map, saving...), so the inventory layout never changes.
 ;
 ; Binding: on the pause screen, highlight an item and press the extra button (or Select+button).
-; Bindings are remembered in cartridge RAM ($BF00), shared by all save files.
+; Bindings are stored per save file in cartridge RAM bank 1 (which the original game never uses),
+; together with the file's name so a new file in the same slot starts without bindings.
+; During gameplay the HUD's "B" and "A" labels are redrawn as "Y" and "X".
 ;
 ; Lives in bank $37 at $6000 (unused in the original game). Entered once per frame from
 ; ReadJoypadState through the FarCall37 trampoline in bank 0.
@@ -43,8 +45,15 @@ wLiftTimer      := $DE37
 wTapTimer       := $DE38  ; double tap detection
 wTapDir         := $DE39
 
-sBindMagic      := $BF00
-sBind           := $BF01
+wLoadedSlot     := $DE3A  ; save slot + 1 whose bindings are in wBind, 0 = none
+wLabelState     := $DE3B  ; 1 while the HUD labels show Y/X
+
+; Cartridge RAM bank 1, $A000: one 16 byte record per save slot: magic, name (5), bindings (6)
+sRecords        := $A000
+wSaveSlot       := $DBA6
+wName           := $DB4F
+hFrameCounter   := $FFE7
+wDrawCommandsSize := $D600
 
 CTL_MAGIC1      := $C3
 CTL_MAGIC2      := $5A
@@ -72,7 +81,7 @@ ControlsReadJoypad:
     cp   CTL_MAGIC2
     jr   z, .initDone
 .init:
-    call LoadBindings
+    call InitControls
 .initDone:
     call ReadPads           ; c = controller 1
     ; Same as the original: hJoypadState = newly pressed, hPressedButtonsMask = held
@@ -94,6 +103,10 @@ ControlsReadJoypad:
 
 #IF ITEM_BUTTONS
     call MltKeepAlive
+    call UpdateLabels
+    ld   a, [wGameplayType]
+    cp   $0B                ; GAMEPLAY_WORLD
+    call z, CheckSlotLoaded
     call UpdateHud
 #ENDIF
 
@@ -870,31 +883,14 @@ NextSong:
 SongFlagBits:
     db   $04, $02, $01
 
-LoadBindings:
-    call $27D0              ; EnableSRAM
-    ld   a, [sBindMagic]
-    cp   CTL_MAGIC1
-    jr   z, .load
-    ld   hl, sBindMagic
-    ld   a, CTL_MAGIC1
-    ldi  [hl], a
+InitControls:
     xor  a
+    ld   hl, wBind
     ld   b, EXTRA_COUNT
 .clear:
     ldi  [hl], a
     dec  b
     jr   nz, .clear
-.load:
-    ld   hl, sBind
-    ld   de, wBind
-    ld   b, EXTRA_COUNT
-.copy:
-    ldi  a, [hl]
-    ld   [de], a
-    inc  de
-    dec  b
-    jr   nz, .copy
-    xor  a
     ld   [wP2Raw], a
     ld   [wP2Pressed], a
     ld   [wP2Prev], a
@@ -905,6 +901,8 @@ LoadBindings:
     ld   [wOwnerB], a
     ld   [wSelState], a
     ld   [wStatusToggle], a
+    ld   [wLoadedSlot], a
+    ld   [wLabelState], a
     inc  a
     ld   [wMltTimer], a
     ld   a, CTL_MAGIC1
@@ -913,10 +911,32 @@ LoadBindings:
     ld   [wCtlInit2], a
     ret
 
-SaveBindings:
-    call $27D0              ; EnableSRAM
-    ld   hl, wBind
-    ld   de, sBind
+; Loads the bindings of the current save file when a different file was loaded.
+CheckSlotLoaded:
+    ld   a, [wSaveSlot]
+    inc  a
+    ld   hl, wLoadedSlot
+    cp   [hl]
+    ret  z
+    ld   [hl], a
+    call SramBank1
+    call RecordAddress
+    ld   a, [hl]
+    cp   CTL_MAGIC1
+    jr   nz, .fresh
+    ; Same file? (a new file in this slot starts without bindings)
+    inc  hl
+    ld   de, wName
+    ld   b, 5
+.compare:
+    ld   a, [de]
+    cp   [hl]
+    jr   nz, .fresh
+    inc  hl
+    inc  de
+    dec  b
+    jr   nz, .compare
+    ld   de, wBind
     ld   b, EXTRA_COUNT
 .copy:
     ldi  a, [hl]
@@ -924,4 +944,142 @@ SaveBindings:
     inc  de
     dec  b
     jr   nz, .copy
+    jr   SramBank0
+.fresh:
+    xor  a
+    ld   hl, wBind
+    ld   b, EXTRA_COUNT
+.clear:
+    ldi  [hl], a
+    dec  b
+    jr   nz, .clear
+    call WriteRecord
+    jr   SramBank0
+
+SaveBindings:
+    call SramBank1
+    call WriteRecord
+    ; fall through
+
+SramBank0:
+    xor  a
+    ld   [$4000], a
     ret
+
+SramBank1:
+    ld   a, $0A
+    ld   [$0000], a         ; enable cartridge RAM
+    ld   a, $01
+    ld   [$4000], a
+    ret
+
+; hl = record of the current save slot
+RecordAddress:
+    ld   a, [wSaveSlot]
+    and  $03
+    swap a
+    ld   l, a
+    ld   h, HIGH(sRecords)
+    ret
+
+; Writes magic, name and bindings of the current save slot (cartridge RAM bank 1 selected).
+WriteRecord:
+    call RecordAddress
+    ld   a, CTL_MAGIC1
+    ldi  [hl], a
+    ld   de, wName
+    ld   b, 5
+.name:
+    ld   a, [de]
+    ldi  [hl], a
+    inc  de
+    dec  b
+    jr   nz, .name
+    ld   de, wBind
+    ld   b, EXTRA_COUNT
+.bind:
+    ld   a, [de]
+    ldi  [hl], a
+    inc  de
+    dec  b
+    jr   nz, .bind
+    ret
+
+; The HUD labels: "Y"/"X" in normal gameplay, the original "B"/"A" everywhere else (pause screen).
+; Tiles $BD ($8BD0, left label) and $BB ($8BB0, right label), which also hold the left edge of the item box.
+UpdateLabels:
+    ld   a, [wGameplayType]
+    cp   $0B
+    jr   nz, .wantOriginal
+    ld   a, [wLabelState]
+    and  a
+    jr   z, .writeYX
+    ; Rewrite now and then, in case the game reloaded its HUD tiles
+    ldh  a, [hFrameCounter]
+    and  $1F
+    ret  nz
+.writeYX:
+    ld   hl, LabelTilesYX
+    call QueueLabelTiles
+    ret  z
+    ld   a, $01
+    ld   [wLabelState], a
+    ret
+.wantOriginal:
+    ld   a, [wLabelState]
+    and  a
+    ret  z
+    ld   hl, LabelTilesBA
+    call QueueLabelTiles
+    ret  z
+    xor  a
+    ld   [wLabelState], a
+    ret
+
+; Queues two draw commands copying the 2 tiles at hl to $8BD0 and $8BB0.
+; Returns nz when queued, z when the draw command buffer is too full this frame.
+QueueLabelTiles:
+    ld   a, [wDrawCommandsSize]
+    cp   $60
+    jr   c, .room
+    xor  a
+    ret
+.room:
+    ld   e, a
+    ld   d, $00
+    push hl
+    ld   hl, wDrawCommandsSize + 1
+    add  hl, de
+    pop  de
+    ld   c, $D0
+    call .command
+    ld   c, $B0
+    call .command
+    xor  a
+    ld   [hl], a            ; end of the draw commands
+    ld   a, [wDrawCommandsSize]
+    add  2 * (3 + 16)
+    ld   [wDrawCommandsSize], a
+    ret                     ; nz
+.command:
+    ld   a, $8B
+    ldi  [hl], a
+    ld   a, c
+    ldi  [hl], a
+    ld   a, 16 - 1
+    ldi  [hl], a
+    ld   b, 16
+.copy:
+    ld   a, [de]
+    ldi  [hl], a
+    inc  de
+    dec  b
+    jr   nz, .copy
+    ret
+
+LabelTilesYX:
+    db   $00, $00, $4B, $4B, $4A, $4A, $4A, $4A, $32, $32, $32, $32, $32, $32, $32, $32  ; Y
+    db   $00, $00, $4B, $4B, $4A, $4A, $32, $32, $32, $32, $32, $32, $4A, $4A, $4A, $4A  ; X
+LabelTilesBA:
+    db   $00, $00, $73, $73, $4A, $4A, $4A, $4A, $72, $72, $4A, $4A, $4A, $4A, $72, $72  ; B
+    db   $00, $00, $33, $33, $4A, $4A, $4A, $4A, $7A, $7A, $4A, $4A, $4A, $4A, $4A, $4A  ; A

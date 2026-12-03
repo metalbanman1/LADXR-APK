@@ -977,7 +977,7 @@ var options =
   "category": "User options",
   "short_key": "U",
   "label": "Extra item buttons",
-  "description": "Up to 6 more buttons that each use an item: X, Y, L, R, L2 and R2 with the \"SameBoy (Extra Buttons)\" RetroArch core, or hold Select and press A, B, Left, Right, Up or Down on any emulator.\nOn the pause screen, highlight an item and press the button (or Select + button) to bind it. The HUD shows the items on Y and X.\nTapping Select still opens the map; on the pause screen a Select tap toggles the status panel.",
+  "description": "Up to 6 more buttons that each use an item: X, Y, L, R, L2 and R2 with the \"SameBoy (Extra Buttons)\" RetroArch core, or hold Select and press A, B, Left, Right, Up or Down on any emulator.\nOn the pause screen, highlight an item and press the button (or Select + button) to bind it; bindings are kept per save file. The HUD shows the items on Y and X.\nTapping Select still opens the map; on the pause screen a Select tap toggles the status panel.",
   "aesthetic": true,
   "default": false
  },
