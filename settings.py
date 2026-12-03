@@ -292,7 +292,7 @@ Tapping Select still opens the map; on the pause screen a Select tap toggles the
 [Jump] While holding the shield, jump with Roc's Feather.''',
                 aesthetic=True),
             Setting('quicklift', 'User options', 'y', 'Quick lift', default=False,
-                description='Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet.',
+                description='Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet. A or B throws it.',
                 aesthetic=True),
             Setting('quickrestock', 'User options', 'z', 'Quick restock', default=False,
                 description='Using an empty item buys one with rupees: an arrow for 1 rupee, a bomb or magic powder for 5 rupees.',

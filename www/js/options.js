@@ -1017,7 +1017,7 @@ var options =
   "category": "User options",
   "short_key": "y",
   "label": "Quick lift",
-  "description": "Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet.",
+  "description": "Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet. A or B throws it.",
   "aesthetic": true,
   "default": false
  },

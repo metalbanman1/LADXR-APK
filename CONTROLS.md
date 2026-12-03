@@ -7,7 +7,7 @@ they can be combined with any seed.
 |---|---|
 | Extra item buttons | X, Y, L1, R1, L2, R2 each use an item you bind on the pause screen |
 | Quick dash/jump | Double tap a direction: run with the Pegasus Boots; while holding the shield, jump with Roc's Feather |
-| Quick lift | Push against a heavy rock for a moment to lift it (needs the Power Bracelet, not equipped) |
+| Quick lift | Push against a heavy rock for a moment to lift it (needs the Power Bracelet, not equipped); A or B throws it |
 | Quick restock | Using an empty item buys one: arrow 1 rupee, bomb 5, magic powder 5 |
 
 Always on: Link's sprite shows the shield you own even when it isn't equipped.

@@ -47,7 +47,9 @@ wTapDir         := $DE39
 
 wLoadedSlot     := $DE3A  ; save slot + 1 whose bindings are in wBind, 0 = none
 wLabelState     := $DE3B  ; 1 while the HUD labels show Y/X
-wMarkerUpload   := $DE3C  ; pause screen marker tiles uploaded so far (0-6)
+wMarkerUpload   := $DE3C
+wLiftPull       := $DE3D  ; quick lift: frames left of holding the bracelet and pulling
+wLiftButton     := $DE3E  ; quick lift: game button ($10/$20) the bracelet is on  ; pause screen marker tiles uploaded so far (0-6)
 wDrawCommandsVRAM1Size := $DC90
 MARKER_TILE     := 66       ; sprite tiles 66-77 in VRAM bank 1 (8x16 pairs; unused on the pause screen)
 MARKER_OAM      := $C000 + 34 * 4   ; OAM buffer entries 34-39 (unused on the pause screen)
@@ -572,7 +574,34 @@ IsSingleDirection:
     ret
 
 ; Pushing against a heavy rock for a moment lifts it, if you own the power bracelet.
+; The game lifts when the bracelet's button is held while pulling away from the rock for 8 frames;
+; this does that for the player.
 QuickLift:
+    ld   a, [wLiftPull]
+    and  a
+    jr   nz, .pulling
+    ; Carrying a rock this lifted: A or B throws it (the game only accepts the bracelet's button)
+    ld   a, [$C15C]         ; wIsCarryingLiftedObject
+    and  a
+    jr   z, .notCarrying
+    ld   a, [wLiftButton]
+    and  a
+    ret  z
+    ld   c, a
+    ldh  a, [hJoypad]
+    and  $30
+    ret  z
+    ldh  a, [hJoypad]
+    and  $CF
+    or   c
+    ldh  [hJoypad], a
+    ldh  a, [hPressedMask]
+    and  $CF
+    or   c
+    ldh  [hPressedMask], a
+    ret
+.notCarrying:
+    ld   [wLiftButton], a   ; a = 0
     ld   a, [wTouchHeavy]
     and  a
     jr   z, .notTouching
@@ -589,10 +618,54 @@ QuickLift:
     xor  a
     ld   [wLiftTimer], a
     ld   b, $03             ; INVENTORY_POWER_BRACELET
-    jp   QuickUse
+    call QuickUse
+    ret  z
+    ld   a, c
+    ld   [wLiftButton], a
+    ld   a, $10
+    ld   [wLiftPull], a
+    jr   .pull
+.pulling:
+    ld   a, [$C15C]         ; wIsCarryingLiftedObject
+    and  a
+    jr   nz, .stop
+    ld   hl, wLiftPull
+    dec  [hl]
+    jr   z, .stop
+    ld   a, [wLiftButton]
+    ld   c, a
+    ldh  a, [hPressedMask]
+    or   c
+    ldh  [hPressedMask], a
+.pull:
+    ; Replace the d-pad with the direction away from where Link faces
+    ldh  a, [$FF9E]         ; hLinkDirection
+    and  $03
+    ld   e, a
+    ld   d, $00
+    ld   hl, PullDirection
+    add  hl, de
+    ld   b, [hl]
+    ldh  a, [hPressedMask]
+    and  $F0
+    or   b
+    ldh  [hPressedMask], a
+    ldh  a, [hJoypad]
+    and  $F0
+    ldh  [hJoypad], a
+    ret
+.stop:
+    xor  a
+    ld   [wLiftPull], a
+    ld   [wLiftTimer], a
+    ret
 .notTouching:
     ld   [wLiftTimer], a
     ret
+
+; Facing right, left, up, down -> pull left, right, down, up
+PullDirection:
+    db   $02, $01, $08, $04
 
 ; Using an empty item buys one with rupees: arrow 1, bomb 5, magic powder 5.
 QuickRestock:
@@ -908,6 +981,9 @@ InitControls:
     ld   [wStatusToggle], a
     ld   [wLoadedSlot], a
     ld   [wLabelState], a
+    ld   [wLiftPull], a
+    ld   [wLiftTimer], a
+    ld   [wTapTimer], a
     inc  a
     ld   [wMltTimer], a
     ld   a, CTL_MAGIC1
