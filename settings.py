@@ -281,6 +281,11 @@ Turns all the phone booths into extra shops, and lowers the prices, and allows b
             Setting('quickswap', 'User options', 'Q', 'Quickswap', options=[('none', '', 'Disabled'), ('a', 'a', 'Swap A button'), ('b', 'b', 'Swap B button')], default='none',
                 description='Adds that the select button swaps with either A or B. The item is swapped with the top inventory slot. The map is not available when quickswap is enabled.',
                 aesthetic=True),
+            Setting('itembuttons', 'User options', 'U', 'Extra item buttons', default=False,
+                description='''Up to 6 more buttons that each use an item: X, Y, L, R, L2 and R2 with the "SameBoy (Extra Buttons)" RetroArch core, or hold Select and press A, B, Left, Right, Up or Down on any emulator.
+On the pause screen, highlight an item and press the button (or Select + button) to bind it. The HUD shows the items on Y and X.
+Tapping Select still opens the map; on the pause screen a Select tap toggles the status panel.''',
+                aesthetic=True),
             Setting('textmode', 'User options', 'f', 'Text mode', options=[('fast', '', 'Fast'), ('default', 'd', 'Normal'), ('none', 'n', 'No-text'), ('notextbox', 'b', 'No text boxes')], default='fast',
                 description="""[Fast] Makes text appear twice as fast.
 [No-Text] Removes all text from the game
