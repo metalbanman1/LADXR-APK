@@ -23,6 +23,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import java.io.IOException;
@@ -338,6 +340,53 @@ public class MainActivity extends Activity {
         return type != null ? type : "application/octet-stream";
     }
 
+    /** Lets the player name the ROM; the .gbc extension is kept. */
+    private void askRomName(String filename, java.util.function.Consumer<String> then) {
+        String base = filename.substring(0, filename.length() - 4);
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(base);
+        input.selectAll();
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Name the ROM")
+                .setView(box)
+                .setPositiveButton("Save", (d, which) -> {
+                    String name = input.getText().toString().trim().replaceAll("[\\\\/:*?\"<>|]", "_");
+                    if (name.toLowerCase(Locale.ROOT).endsWith(".gbc")) name = name.substring(0, name.length() - 4);
+                    then.accept((name.isEmpty() ? base : name) + ".gbc");
+                })
+                .setNegativeButton("Cancel", (d, which) ->
+                        Toast.makeText(this, "The ROM was not saved", Toast.LENGTH_SHORT).show())
+                .create();
+        dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        dialog.show();
+    }
+
+    private void save(String filename, String mime, byte[] bytes) {
+        Uri folder = getSaveFolder();
+        if (folder != null) {
+            saveToFolder(folder, filename, mime, bytes);
+            return;
+        }
+        pendingSaveData = bytes;
+        pendingSaveName = filename;
+        pendingSaveMime = mime;
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle("Save " + filename)
+                .setItems(new CharSequence[]{
+                        "Choose a folder (save every ROM there from now on)",
+                        "Save this file only"}, (dialog, which) -> {
+                    if (which == 0) pickSaveFolder();
+                    else askForFile();
+                })
+                .setOnCancelListener(dialog -> clearPendingSave())
+                .show();
+    }
+
     /** Called from assets/web/js/android-bridge.js */
     private class Bridge {
         @JavascriptInterface
@@ -345,24 +394,8 @@ public class MainActivity extends Activity {
             final byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
             final String mime = mimeType == null || mimeType.isEmpty() ? "application/octet-stream" : mimeType;
             runOnUiThread(() -> {
-                Uri folder = getSaveFolder();
-                if (folder != null) {
-                    saveToFolder(folder, filename, mime, bytes);
-                    return;
-                }
-                pendingSaveData = bytes;
-                pendingSaveName = filename;
-                pendingSaveMime = mime;
-                new AlertDialog.Builder(MainActivity.this)
-                        .setTitle("Save " + filename)
-                        .setItems(new CharSequence[]{
-                                "Choose a folder (save every ROM there from now on)",
-                                "Save this file only"}, (dialog, which) -> {
-                            if (which == 0) pickSaveFolder();
-                            else askForFile();
-                        })
-                        .setOnCancelListener(dialog -> clearPendingSave())
-                        .show();
+                if (filename.toLowerCase(Locale.ROOT).endsWith(".gbc")) askRomName(filename, name -> save(name, mime, bytes));
+                else save(filename, mime, bytes);
             });
         }
 
