@@ -20,6 +20,7 @@ import patches.phone
 import patches.mapnotes
 import patches.eggpath
 import patches.signmaze
+import patches.lostwoods
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -197,6 +198,9 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         hints.addStyledHints(rom, rnd, logic, settings.hints)
     else:
         hints.addHints(rom, rnd, logic.iteminfo_list)
+    # after the hints and the egg path: the route can go on an owl or into the egg book
+    if settings.lostwoods:
+        patches.lostwoods.addLostWoods(rom, rnd, settings.lostwoods, settings)
     patches.aesthetics.allowColorDungeonSpritesEverywhere(rom)
     if settings.overworld == "alttp" or settings.overworld == "random":
         # Only apply this to ALTTP/random right now, as it might cause issues otherwise.
