@@ -876,7 +876,7 @@ var options =
   "category": "Special",
   "short_key": "+",
   "label": "Lost Woods",
-  "description": "A room in the middle of the Mysterious Woods loops back into itself unless you walk a secret route of 4 to 10 steps. A wrong step starts over; at the start, going down leaves the woods.\n[No hint] Find it yourself: the compass sound plays after every correct step.\n[Hints] No sounds, but the route is told by the library book (with the magnifying lens), an owl statue, or a faded sign in the woods that shows only some of the steps.",
+  "description": "A + shaped clearing in the south west of the Mysterious Woods loops back into itself unless you walk a secret route of 4 to 10 steps, always ending with up. A wrong step starts over; at the start, going down leaves the woods.\n[No hint] Find it yourself: the compass sound plays after every correct step.\n[Hints] No sounds, but the route is told by the library book (with the magnifying lens), an owl statue, or a faded sign in the clearing that shows only some of the steps.",
   "aesthetic": false,
   "default": "",
   "options": [

@@ -52,6 +52,8 @@ class RoomsOverworldTop(RoomsTable):
             "pointers_addr": 0x000,
             "pointers_bank": 0x09,
             "data_bank": 0x09,
+            # free at the end of bank 9 (the original data ends at 09:7D41)
+            "extra_storage": [(0x09, 0x3D50, 0x4000)],
             "alt_pointers": {
                 "Alt06": (0x00, 0x31FD),
                 "Alt0E": (0x00, 0x31CD),
@@ -69,6 +71,8 @@ class RoomsOverworldBottom(RoomsTable):
             "pointers_addr": 0x100,
             "pointers_bank": 0x09,
             "data_bank": 0x1A,
+            # free at the end of bank $1A (the original data ends at 1A:7199)
+            "extra_storage": [(0x1A, 0x3400, 0x4000)],
             "alt_pointers": {
                 "Alt8C": (0x00, 0x31DD),
             }

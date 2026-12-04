@@ -79,6 +79,20 @@ magnifying lens to see the route, like normal: it picks one of the 4 and shows i
 Village) have to be read in a new order. Each sign still points at the next one; the first one is
 still right below the sign that starts the maze, the last one still opens Mamu's cave.
 
+## Lost Woods
+
+**Special → Lost Woods**: room $70 of the Mysterious Woods becomes a + shaped clearing that loops
+until you walk a secret route (4-10 steps, any direction, the last step is always up). A wrong step
+sends you back to the start of the route; going down at the start leaves the woods. Cut the bushes
+in the middle to cross the clearing.
+
+- **No hint**: the compass sound plays after every correct step.
+- **Hints**: no sounds. Each seed puts the route in one place: the library book (read it with the
+  magnifying lens), an overworld owl statue, or the sign south of the woods (faded: only some steps
+  are readable, the rest show as ?).
+
+The rooms around the clearing are redrawn; the fishing hut by the pond has a door into the fishing game.
+
 ## How it works
 
 `patches/controls.asm` replaces the game's joypad reading. To read the extra buttons it sends

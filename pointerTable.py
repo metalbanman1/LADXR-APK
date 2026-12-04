@@ -57,6 +57,9 @@ class PointerTable:
         self.__storage.sort(key=lambda n: n["start"])
         if "claim_storage_gaps" in info and info["claim_storage_gaps"]:
             self.__storage = [{"bank": self.__storage[0]["bank"], "start": self.__storage[0]["start"], "end": self.__storage[-1]["end"]}]
+        # Extra free space (bank, start, end) for the data, used after the original space
+        for bank, start, end in info.get("extra_storage", []):
+            self.__storage.append({"bank": bank, "start": start, "end": end})
         if "expand_to_end_of_bank" in info and info["expand_to_end_of_bank"]:
             for st in self.__storage:
                 expand = True
