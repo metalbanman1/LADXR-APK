@@ -91,7 +91,7 @@ in the middle to cross the clearing.
   magnifying lens), an overworld owl statue, or the sign south of the woods (faded: only some steps
   are readable, the rest show as ?).
 
-The rooms around the clearing are redrawn; the fishing hut by the pond has a door into the fishing game.
+The rooms around the clearing are redrawn.
 
 ## How it works
 
