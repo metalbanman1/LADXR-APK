@@ -126,6 +126,8 @@ Spoiler logs can not be generated for ROMs generated with race mode enabled, and
                 description='Includes heart pieces in the item pool'),
             Setting('seashells', 'Items', 's', 'Randomize hidden seashells', default=True,
                 description='Randomizes the secret sea shells hiding in the ground/trees/mansion. (Chests are always randomized.)'),
+            Setting('seashellsensor', 'Items', '~', 'Seashell sensor', default=False,
+                description='A sound plays when you enter a room with a seashell you have not picked up yet.'),
             Setting('heartcontainers', 'Items', 'H', 'Randomize heart containers', default=True,
                 description='Includes boss heart container drops in the item pool'),
             Setting('instruments', 'Items', 'I', 'Randomize instruments', default=False,

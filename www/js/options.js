@@ -104,6 +104,15 @@ var options =
   "default": true
  },
  {
+  "key": "seashellsensor",
+  "category": "Items",
+  "short_key": "~",
+  "label": "Seashell sensor",
+  "description": "A sound plays when you enter a room with a seashell you have not picked up yet.",
+  "aesthetic": false,
+  "default": false
+ },
+ {
   "key": "heartcontainers",
   "category": "Items",
   "short_key": "H",

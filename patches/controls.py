@@ -29,6 +29,25 @@ def setConstants(settings):
     assembler.const("QUICK_DOUBLE_TAP", 1 if settings.quickdash != 'none' else 0)
     assembler.const("QUICK_LIFT", 1 if settings.quicklift else 0)
     assembler.const("QUICK_RESTOCK", 1 if settings.quickrestock else 0)
+    assembler.const("SEASHELL_SENSOR", 1 if settings.seashellsensor else 0)
+
+
+def addFarCall37(rom):
+    """FarCall37 (bank 0): call hl in bank $37 and return to the bank in wCurrentBank. Installed once."""
+    code = ASM("""
+        ld   a, [$DBAF]
+        push af
+        ld   a, $37
+        call $080C
+        call jumpHL
+        pop  af
+        jp   $080C
+    jumpHL:
+        jp   hl
+    """, FARCALL_ADDR)
+    if rom.banks[0][FARCALL_ADDR:FARCALL_ADDR + 17].hex().upper() == code.upper():
+        return
+    rom.patch(0x00, FARCALL_ADDR, "00" * 17, code)
 
 
 def addControls(rom, settings):
@@ -46,18 +65,7 @@ def addControls(rom, settings):
     assert all(b == 0 for b in bank[start:start + len(code)]), "bank $37 space is not free"
     bank[start:start + len(code)] = code
 
-    # FarCall37: call hl in bank $37 and return to the bank in wCurrentBank.
-    rom.patch(0x00, FARCALL_ADDR, "00" * 17, ASM("""
-        ld   a, [$DBAF]
-        push af
-        ld   a, $37
-        call $080C
-        call jumpHL
-        pop  af
-        jp   $080C
-    jumpHL:
-        jp   hl
-    """, FARCALL_ADDR))
+    addFarCall37(rom)
 
     # ReadJoypadState: replace the joypad reading with the controls code.
     rom.patch(0x00, 0x2852, 0x2887, ASM("""

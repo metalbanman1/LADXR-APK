@@ -18,6 +18,11 @@ MainLoop:
     ld   a, [$C124]
     and  a
     ret  nz
+#IF SEASHELL_SENSOR
+    ; Seashell sensor (patches/seashellsensor.py): a sound in rooms with a seashell left
+    ld   hl, $7F00              ; SeashellSensor in bank $37
+    call $3FEF                  ; FarCall37
+#ENDIF
     ; Check if link is in a normal walking/swimming state
     ld   a, [$C11C]
     cp   $02

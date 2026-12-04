@@ -21,6 +21,7 @@ import patches.mapnotes
 import patches.eggpath
 import patches.signmaze
 import patches.lostwoods
+import patches.seashellsensor
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -326,6 +327,9 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.enemies.changeMiniBosses(rom, world_setup.miniboss_mapping)
     if settings.enemies == "overworld":
         patches.enemies.randomizeEnemies(rom, seed)
+
+    if settings.seashellsensor:
+        patches.seashellsensor.addSeashellSensor(rom, item_list)
 
     if not args.romdebugmode:
         patches.core.addFrameCounter(rom, len([spot for spot in item_list if type(spot) != locations.keyLocation.KeyLocation]))
