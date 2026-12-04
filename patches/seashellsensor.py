@@ -1,20 +1,15 @@
-"""Seashell sensor: a sound plays when you enter a room that still holds a seashell.
+"""Seashell sensor: a sound plays when you enter a room with a seashell spot that has not been found.
 
-Every item spot that is collected by marking its room as done (room status bit 4: chests, dropped
-and dug up items, heart pieces...) counts. Rooms with a seashell are in a bitmap in bank $37
+Seashell spots are the hidden seashell locations (dug up, under bushes and rocks...), whatever the
+randomizer put there. Finding one marks its room as done (room status bit 4), which silences it.
+Rooms with a seashell spot are in a bitmap in bank $37
 (overworld, indoor A, indoor B, color dungeon: 4 x 256 rooms). The check is called every frame from
 the bank $3E main loop (multiworld.asm, SEASHELL_SENSOR) once no room transition is going on, and
 runs once per room: after scrolling into it as well as after a warp.
 """
 import binascii
 from assembler import ASM
-from locations.chest import Chest
-from locations.droppedKey import DroppedKey
-from locations.startItem import StartItem
-from locations.fishingMinigame import FishingMinigame
-from locations.song import Song
-from locations.seashell import SeashellMansion
-from locations.items import SEASHELL
+from locations.seashell import Seashell
 import patches.controls
 
 SENSOR_BANK = 0x37
@@ -24,14 +19,8 @@ WAVE_SFX_SEASHELL = 0x01
 
 
 def seashellRooms(item_list):
-    rooms = set()
-    for spot in item_list:
-        if spot.item != SEASHELL or not isinstance(spot, (Chest, DroppedKey)):
-            continue
-        if isinstance(spot, (StartItem, FishingMinigame, Song, SeashellMansion)):
-            continue  # not lying in a room: given by someone, or at the start
-        rooms.add(spot.room)
-    return rooms
+    """Rooms with a hidden seashell spot."""
+    return {spot.room for spot in item_list if type(spot) is Seashell}
 
 
 def addSeashellSensor(rom, item_list):

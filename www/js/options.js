@@ -108,7 +108,7 @@ var options =
   "category": "Items",
   "short_key": "~",
   "label": "Seashell sensor",
-  "description": "A sound plays when you enter a room with a seashell you have not picked up yet.",
+  "description": "A sound plays when you enter a screen with a seashell spot you have not found yet.",
   "aesthetic": false,
   "default": false
  },
