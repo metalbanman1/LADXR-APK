@@ -35,6 +35,18 @@ PROGRESS = 0xDEB1   # WRAM, next to the map notes variables
 SIGN_TEXT_ID = 0x14F  # unused phone text (patches.phone blanks it)
 EGG_BOOK_TEXT_IDS = [0x217, 0x218, 0x219, 0x21A]
 OVERWORLD_OWL_TEXT_IDS = hints.hint_text_ids[:9]
+OWL_NAMES = {  # text id -> where the owl statue is (room)
+    0x1B6: "Owl statue outside Write's house ($11)",
+    0x1B7: "Owl statue near the Moblin cave ($35)",
+    0x1B9: "Owl statue at the slime key ($C6)",
+    0x1BA: "Owl statue on the prairie plateau ($A8)",
+    0x1BB: "Owl statue at the water in Animal Village ($DA)",
+    0x1BC: "Owl statue at the raft game ($5D)",
+    0x1BD: "Owl statue in the Armos maze ($8F)",
+    0x1BE: "Owl statue in the desert ($CF)",
+    0x22D: "Owl statue below Eagle's Tower ($1E)",
+}
+DIRECTION_NAMES = {DIRECTION_RIGHT: "right", DIRECTION_LEFT: "left", DIRECTION_UP: "up", DIRECTION_DOWN: "down"}
 
 DESIGN = {  # 10 x 8 tiles per room, designed by the player in the room editor
     0x60: [
@@ -108,7 +120,6 @@ DESIGN = {  # 10 x 8 tiles per room, designed by the player in the room editor
         0x26, 0x04, 0x2E, 0x2F, 0x2F, 0x2F, 0x2F, 0x48, 0x4A, 0x49,
     ],
 }
-WOODS_ENEMIES = [(1, 3, 0x0B), (5, 7, 0x0B)]   # on the path (the original spots are bushes now)
 SIGN_ROOM = 0x80                                # the sign just south of the woods (in DESIGN)
 SIGN_TEXT = "Beware! The woods ahead play tricks on travelers."
 
@@ -139,7 +150,7 @@ def buildRooms(rom):
     for room, tiles in DESIGN.items():
         storeRoom(rom, room, tiles)
     re = RoomEditor(rom, WOODS_ROOM)
-    re.entities = WOODS_ENEMIES.copy()
+    re.entities = []   # no enemies in the clearing
     re.store(rom)
 
 
@@ -240,3 +251,23 @@ def addLostWoods(rom, rnd, mode, settings):
     rom.banks[0x14][0x1118 + SIGN_ROOM] = SIGN_TEXT_ID & 0xFF
     buildRooms(rom)
     return route, source
+
+
+def spoilerLines(rom):
+    """Lines for the spoiler log, read back from the ROM (empty when the Lost Woods are off)."""
+    if bytes(rom.banks[0x02][0x3A6D:0x3A70]) != bytes([0xCD, STUB_ADDR & 0xFF, STUB_ADDR >> 8]):
+        return []
+    stub = bytes(rom.banks[0x02][STUB_ADDR - 0x4000:STUB_ADDR - 0x4000 + 0x100])
+    length = stub[stub.index(bytes.fromhex("1C7BFE")) + 3]
+    start = stub.index(bytes.fromhex("3E63B7C9")) + 4
+    route = list(stub[start:start + length])
+    where = "none (compass sound on every correct step)"
+    if rom.texts[SIGN_TEXT_ID].startswith(b"The words are"):
+        where = "the faded sign south of the woods ($80)"
+    elif any(b"Lost in the" in rom.texts[t] for t in EGG_BOOK_TEXT_IDS):
+        where = "the library book (with the magnifying lens)"
+    for text_id, name in OWL_NAMES.items():
+        if b"Walk this way" in rom.texts[text_id]:
+            where = name
+    return ["Lost Woods route: " + ", ".join(DIRECTION_NAMES[d] for d in route),
+            "Lost Woods hint: " + where]
