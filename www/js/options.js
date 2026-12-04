@@ -885,7 +885,7 @@ var options =
   "category": "Special",
   "short_key": "+",
   "label": "Lost Woods",
-  "description": "Locks the main Mysterious Woods entrance behind a Lost Woods maze and a bush clearing.\n[No hint] Audio feedback only.\n[Hints] One per seed: a partial answer on a sign, the full answer from one owl statue, or a library book that needs the magnifying lens.",
+  "description": "Locks the main Mysterious Woods entrance behind a Lost Woods maze and a bush clearing.\n[No hints] No help: find the path yourself.\n[Audio cues] A chime on each correct step.\n[Hints] One per seed: a partial answer on a sign, the full answer from one owl statue, or a library book that needs the magnifying lens.",
   "aesthetic": false,
   "default": "",
   "options": [
@@ -896,8 +896,13 @@ var options =
    },
    {
     "key": "nohint",
+    "short": "x",
+    "label": "No hints"
+   },
+   {
+    "key": "audio",
     "short": "n",
-    "label": "No hint"
+    "label": "Audio cues"
    },
    {
     "key": "hints",

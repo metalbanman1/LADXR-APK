@@ -87,7 +87,8 @@ sends you back to the start of the route; going down at the start leaves the woo
 in the middle to cross the clearing. Once you have walked the route, the clearing stays open (left
 still loops back).
 
-- **No hint**: the compass sound plays after every correct step.
+- **No hints**: no sounds and no hint: find the route yourself.
+- **Audio cues**: the compass sound plays after every correct step.
 - **Hints**: no sounds. Each seed puts the route in one place: the library book (read it with the
   magnifying lens), an overworld owl statue, or the sign south of the woods (faded: only some steps
   are readable, the rest show as ?). The logic makes sure you can reach that hint before it needs

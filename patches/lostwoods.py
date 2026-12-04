@@ -11,7 +11,8 @@ The rooms around it ($60, $61, $70, $71, $80, $81, $82) use a player-made design
 the clearing is symmetric (the path is open at the same places on opposite sides), so looping back in
 always puts Link on the path. The design also has a sign in $80.
 
-Modes: 'nohint' - no hint, but the compass sound plays after every correct step.
+Modes: 'nohint' - no hint and no sounds.
+       'audio'  - no hint, but the compass sound plays after every correct step.
        'hints'  - no sounds at all; per seed one of: the book in the library (the page read with the
                   magnifying lens, after the egg route), an overworld owl statue, or a faded sign south
                   of the woods (room $80) that shows only some of the steps.
@@ -205,7 +206,7 @@ def buildRooms(rom):
 def addLostWoods(rom, rnd, mode, settings, hint):
     """hint: (source, owl text id) from pickHint, picked before the logic (None without hints)."""
     route = randomRoute(rnd)
-    sound = "ld a, $08\n        ld [$D462], a  ; wCompassSfxCountdown" if mode == 'nohint' else ""
+    sound = "ld a, $08\n        ld [$D462], a  ; wCompassSfxCountdown" if mode == 'audio' else ""
     stub = ASM("""
         ldh  a, [$FFF6]         ; hMapRoom
         cp   $%(room)02X
@@ -319,7 +320,8 @@ def spoilerLines(rom):
     route = list(stub[start:start + length])
     hint = readHint(rom)
     if hint is None:
-        where = "none (compass sound on every correct step)"
+        audio = bytes.fromhex("EA62D4") in stub  # ld [wCompassSfxCountdown], a
+        where = "none (compass sound on every correct step)" if audio else "none"
     elif hint[0] == 'sign':
         where = "the faded sign south of the woods ($80)"
     elif hint[0] == 'book':

@@ -268,9 +268,10 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                     ('6', '6', '6 Dungeons'), ('7', '7', '7 Dungeons'), ('8', '8', '8 Dungeons')], default='5',
                 description="""Amount of dungeons in the dungeon chain.""",
                 visible_if=["overworld", "dungeonchain"]),
-            Setting('lostwoods', 'Special', '+', 'Lost Woods', options=[('', '', 'Off'), ('nohint', 'n', 'No hint'), ('hints', 'h', 'Hints')], default='',
+            Setting('lostwoods', 'Special', '+', 'Lost Woods', options=[('', '', 'Off'), ('nohint', 'x', 'No hints'), ('audio', 'n', 'Audio cues'), ('hints', 'h', 'Hints')], default='',
                 description='''Locks the main Mysterious Woods entrance behind a Lost Woods maze and a bush clearing.
-[No hint] Audio feedback only.
+[No hints] No help: find the path yourself.
+[Audio cues] A chime on each correct step.
 [Hints] One per seed: a partial answer on a sign, the full answer from one owl statue, or a library book that needs the magnifying lens.'''),
             Setting('signmaze', 'Special', '=', 'Random signpost maze', default=False,
                 description='The signpost maze on the way to Mamu (south of Animal Village) uses its 14 signs in a new order. Every sign still points at the next one.'),
