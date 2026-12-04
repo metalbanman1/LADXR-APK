@@ -632,6 +632,10 @@ def randomizeEnemies(rom, seed):
         re.entities = [(x, y, replacements.get(e, e)) for x, y, e in re.entities]
         re.store(rom)
 
+    fixGhoulDoorCheck(rom)
+
+
+def fixGhoulDoorCheck(rom):
     # For the ghouls, they check if the doors in the dungeon are locked. But we want to check if that event is valid as well.
     rom.patch(0x36, 0x23DD, ASM("ld a, [$C190]"), ASM("call $7F00"))
     rom.patch(0x36, 0x3F00, "00" * 16, ASM("""

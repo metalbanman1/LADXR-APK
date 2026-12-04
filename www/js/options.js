@@ -466,27 +466,6 @@ var options =
   ]
  },
  {
-  "key": "enemies",
-  "category": "Gameplay",
-  "short_key": "e",
-  "label": "Enemizer",
-  "description": "Randomizes which enemies are placed.",
-  "aesthetic": false,
-  "default": "default",
-  "options": [
-   {
-    "key": "default",
-    "short": "",
-    "label": "None"
-   },
-   {
-    "key": "overworld",
-    "short": "o",
-    "label": "Overworld"
-   }
-  ]
- },
- {
   "key": "goal",
   "category": "Gameplay",
   "short_key": "G",
@@ -744,6 +723,89 @@ var options =
     "key": "ggs",
     "short": "g",
     "label": "GGS"
+   }
+  ]
+ },
+ {
+  "key": "enemies",
+  "category": "Enemizer",
+  "short_key": "e",
+  "label": "Enemizer",
+  "description": "Randomizes which enemies are placed.",
+  "aesthetic": false,
+  "default": "default",
+  "options": [
+   {
+    "key": "default",
+    "short": "",
+    "label": "Off"
+   },
+   {
+    "key": "overworld",
+    "short": "o",
+    "label": "Overworld"
+   },
+   {
+    "key": "dungeons",
+    "short": "d",
+    "label": "Dungeons"
+   },
+   {
+    "key": "both",
+    "short": "b",
+    "label": "Both"
+   }
+  ]
+ },
+ {
+  "key": "enemydifficulty",
+  "category": "Enemizer",
+  "short_key": "@",
+  "label": "Enemy difficulty",
+  "description": "[Similar] Enemies swap with ones of the same strength.",
+  "aesthetic": false,
+  "default": "similar",
+  "options": [
+   {
+    "key": "similar",
+    "short": "",
+    "label": "Similar"
+   },
+   {
+    "key": "easier",
+    "short": "e",
+    "label": "Easier"
+   },
+   {
+    "key": "harder",
+    "short": "h",
+    "label": "Harder"
+   },
+   {
+    "key": "random",
+    "short": "r",
+    "label": "Random"
+   }
+  ]
+ },
+ {
+  "key": "annoyingenemies",
+  "category": "Enemizer",
+  "short_key": "^",
+  "label": "Annoying enemies",
+  "description": "Like Like, Anti-Fairy, Pols Voice, Wizrobe, Bombites.",
+  "aesthetic": false,
+  "default": "include",
+  "options": [
+   {
+    "key": "include",
+    "short": "",
+    "label": "Include"
+   },
+   {
+    "key": "exclude",
+    "short": "x",
+    "label": "Exclude"
    }
   ]
  },

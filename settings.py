@@ -201,8 +201,6 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                 description='Randomizes the dungeon bosses that each dungeon has.'),
             Setting('miniboss', 'Gameplay', 'b', 'Miniboss shuffle', options=[('default', '', 'Normal'), ('shuffle', 's', 'Shuffle'), ('random', 'r', 'Randomize')], default='default',
                 description='Randomizes the dungeon minibosses that each dungeon has.'),
-            Setting('enemies', 'Gameplay', 'e', 'Enemizer', options=[('default', '', 'None'), ('overworld', 'o', 'Overworld')], default='default',
-                description='Randomizes which enemies are placed.'),
             Setting('goal', 'Gameplay', 'G', 'Goal', options=[('vanilla', 'v', 'Vanilla'), ('instruments', 'i', 'X instruments'), ('specific', 's', 'X specific instruments'),
                                                          ('open', 'O', 'Egg already open'),
                                                          ('open-4', '<', 'Random short game (0-4)'), ('5-8', '>', 'Random long game (5-8)'),
@@ -252,6 +250,12 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
 [Always] You can always steal from the shop.
 [Never] You can never steal from the shop.
 [GGS] Glitches get stitches, do not try to rob the shopkeeper by S&Q..."""),
+            Setting('enemies', 'Enemizer', 'e', 'Enemizer', options=[('default', '', 'Off'), ('overworld', 'o', 'Overworld'), ('dungeons', 'd', 'Dungeons'), ('both', 'b', 'Both')], default='default',
+                description='Randomizes which enemies are placed.'),
+            Setting('enemydifficulty', 'Enemizer', '@', 'Enemy difficulty', options=[('similar', '', 'Similar'), ('easier', 'e', 'Easier'), ('harder', 'h', 'Harder'), ('random', 'r', 'Random')], default='similar',
+                description='''[Similar] Enemies swap with ones of the same strength.'''),
+            Setting('annoyingenemies', 'Enemizer', '^', 'Annoying enemies', options=[('include', '', 'Include'), ('exclude', 'x', 'Exclude')], default='include',
+                description='Like Like, Anti-Fairy, Pols Voice, Wizrobe, Bombites.'),
             Setting('evilshop', 'Special', 'v', 'Evil shop', options=[('', '', 'Disabled'), ('enabled', 'e', 'Enabled')], default='',
                 description='Replaces the grandpa house with an evil shop, where you can sell heart pieces.'),
             Setting('bowwow', 'Special', 'g', 'Good boy mode', options=[('normal', '', 'Disabled'), ('always', 'a', 'Enabled'), ('swordless', 's', 'Enabled (swordless)')], default='normal',
