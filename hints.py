@@ -67,16 +67,13 @@ def addHints(rom, rnd, spots):
         rom.texts[text_id] = formatText("Read this book?", ask="YES  NO")
 
 
-# --- "Way of the hero" hints (OoT style), settings.hints != '' ---
+
+# --- Hint styles (settings.hints): '' specific (addHints above), 'off', 'vague', 'hero', 'mixed' ---
 
 JUNK_ITEMS = {SEASHELL, HEART_PIECE, HEART_CONTAINER, BAD_HEART_CONTAINER, MEDICINE, RED_TUNIC, BLUE_TUNIC,
               ARROWS_10, SINGLE_ARROW, MAX_ARROWS_UPGRADE, MAX_BOMBS_UPGRADE, MAX_POWDER_UPGRADE}
 JUNK_PREFIXES = ("RUPEES_", "MAP", "COMPASS", "STONE_BEAK")
-
-# How many hints of each kind (when there are enough candidates), the rest are item hints.
-WAY_OF_THE_HERO_HINTS = 10
-FOOLISH_HINTS = 8
-COUNT_HINTS = 5
+OWL_HINT_COUNT = 30  # hint_text_ids: 30 owl statues first, then the 7 library books
 
 AREA_RIDDLES = {
     "Mabe Village": "the dreamer's village",
@@ -106,41 +103,36 @@ AREA_RIDDLES = {
     "Color Dungeon": "the dungeon of colors",
 }
 
-ITEM_RIDDLES = {
-    POWER_BRACELET: "a band of strength", SHIELD: "a sturdy guard", BOW: "a hunter's weapon",
-    HOOKSHOT: "a chain that pulls", MAGIC_ROD: "a rod of fire", PEGASUS_BOOTS: "boots of speed",
-    OCARINA: "a vessel for songs", FEATHER: "a feather that defies the ground", SHOVEL: "a tool for digging",
-    MAGIC_POWDER: "a sprinkle of magic", BOMB: "an explosive surprise", SWORD: "a hero's blade",
-    FLIPPERS: "a swimmer's friend", BOOMERANG: "a weapon that returns", BOWWOW: "a hungry friend",
-    ROOSTER: "a bird that flies again", TOADSTOOL: "a sleepy mushroom", GOLD_LEAF: "a golden leaf",
-    TAIL_KEY: "a key with a tail", ANGLER_KEY: "a key for the fisher", FACE_KEY: "a key with a face",
-    BIRD_KEY: "a key with wings", SLIME_KEY: "a slimy key",
-    SONG1: "a song of waking", SONG2: "a dance of the frog man", SONG3: "a song of the soul",
-    TRADING_ITEM_YOSHI_DOLL: "a dinosaur doll", TRADING_ITEM_RIBBON: "a pretty ribbon",
-    TRADING_ITEM_DOG_FOOD: "a meal for a dog", TRADING_ITEM_BANANAS: "a monkey's meal",
-    TRADING_ITEM_STICK: "a plain stick", TRADING_ITEM_HONEYCOMB: "something sweet",
-    TRADING_ITEM_PINEAPPLE: "a spiky fruit", TRADING_ITEM_HIBISCUS: "a red flower",
-    TRADING_ITEM_LETTER: "a letter to someone", TRADING_ITEM_BROOM: "a sweeper's tool",
-    TRADING_ITEM_FISHING_HOOK: "a fisher's hook", TRADING_ITEM_NECKLACE: "a lost treasure",
-    TRADING_ITEM_SCALE: "a mermaid's scale", TRADING_ITEM_MAGNIFYING_GLASS: "a lens of truth",
-}
-
-NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+# Vague hints describe an item by a group it shares with other items, so it could be either of them.
+ITEM_GROUPS = [
+    ("a weapon", {SWORD, BOW, MAGIC_ROD, BOOMERANG, BOMB, BOWWOW}),
+    ("a way over obstacles", {FEATHER, HOOKSHOT, PEGASUS_BOOTS, ROOSTER}),
+    ("a tool of strength or toil", {POWER_BRACELET, SHOVEL}),
+    ("gear for the hero", {SHIELD, FLIPPERS}),
+    ("something magical", {MAGIC_POWDER, OCARINA, TOADSTOOL}),
+    ("a key to a hidden place", {TAIL_KEY, ANGLER_KEY, FACE_KEY, BIRD_KEY, SLIME_KEY}),
+    ("a forgotten melody", {SONG1, SONG2, SONG3}),
+    ("something to trade", {TRADING_ITEM_YOSHI_DOLL, TRADING_ITEM_RIBBON, TRADING_ITEM_DOG_FOOD, TRADING_ITEM_BANANAS,
+                            TRADING_ITEM_STICK, TRADING_ITEM_HONEYCOMB, TRADING_ITEM_PINEAPPLE, TRADING_ITEM_HIBISCUS,
+                            TRADING_ITEM_LETTER, TRADING_ITEM_BROOM, TRADING_ITEM_FISHING_HOOK, TRADING_ITEM_NECKLACE,
+                            TRADING_ITEM_SCALE, TRADING_ITEM_MAGNIFYING_GLASS, GOLD_LEAF}),
+]
 
 
 def _isJunk(item):
     return item in JUNK_ITEMS or item.startswith(JUNK_PREFIXES)
 
 
-def _itemRiddle(item):
-    if item in ITEM_RIDDLES:
-        return ITEM_RIDDLES[item]
-    if item.startswith("NIGHTMARE_KEY"):
-        return "a nightmare's key"
-    if item.startswith("KEY"):
-        return "a small key"
+def _vagueItem(item):
+    for name, items in ITEM_GROUPS:
+        if item in items:
+            return name
+    if item.startswith("KEY") or item.startswith("NIGHTMARE_KEY"):
+        return "a key"
     if item.startswith("INSTRUMENT"):
         return "an instrument of the sirens"
+    if "_OPENED" in item:
+        return "a way into a dungeon"
     return "something useful"
 
 
@@ -175,58 +167,74 @@ def requiredSpots(logic, spots):
     return required
 
 
-def addWayOfTheHeroHints(rom, rnd, logic, style):
-    """OoT style hints on the owl statues and library books.
-    style: 'plain' (exact names), 'riddle' (riddles for items and areas) or 'mixed' (riddle items, plain areas)."""
-    spots = [spot for spot in logic.iteminfo_list
-             if spot.item is not None and len(spot.getOptions()) > 1 and spot.metadata.area]
-    required = [spot for spot in requiredSpots(logic, spots) if not _ownDungeonKey(spot)]
-
-    def area(name):
-        return AREA_RIDDLES.get(name, name) if style == 'riddle' else name
-
-    def item(name):
-        return _itemRiddle(name) if style in ('riddle', 'mixed') else "{%s}" % name
-
-    areas = sorted({spot.metadata.area for spot in spots})
-    required_count = {name: 0 for name in areas}
-    for spot in required:
-        required_count[spot.metadata.area] += 1
-    useful_areas = {spot.metadata.area for spot in spots if spot.item in hint_items}
-    woth_areas = [name for name in areas if required_count[name] > 0]
-    foolish_areas = [name for name in areas if required_count[name] == 0 and name not in useful_areas]
-    rnd.shuffle(woth_areas)
-    rnd.shuffle(foolish_areas)
-
-    texts = []
-    for name in woth_areas[:WAY_OF_THE_HERO_HINTS]:
-        texts.append("They say that %s is on the way of the hero." % area(name))
-    for name in foolish_areas[:FOOLISH_HINTS]:
-        texts.append("They say that %s is a foolish choice." % area(name))
-    # Counts: prefer areas without a way of the hero hint
-    count_areas = woth_areas[WAY_OF_THE_HERO_HINTS:] + woth_areas[:WAY_OF_THE_HERO_HINTS]
-    for name in count_areas[:COUNT_HINTS]:
-        count = required_count[name]
-        texts.append("They say that %s holds %s %s you need." % (
-            area(name), NUMBERS[count] if count < len(NUMBERS) else str(count), "thing" if count == 1 else "things"))
-    # Items: each required item once, then other important items
-    item_spots = required.copy()
-    rnd.shuffle(item_spots)
+def _itemSpotsInOrder(rnd, spots, required):
+    """Spots to give item hints about: the needed items first (each item once), then other important items, then
+    other copies of items already in the list."""
+    first = required.copy()
+    rnd.shuffle(first)
     others = [spot for spot in spots if spot.item in hint_items and spot not in required]
     rnd.shuffle(others)
-    seen = set()
-    for spot in item_spots + others:
-        if len(texts) >= len(hint_text_ids):
-            break
-        if spot.item in seen:
-            continue
-        seen.add(spot.item)
-        texts.append("They say that %s can be found in %s." % (item(spot.item), area(spot.metadata.area)))
-    while len(texts) < len(hint_text_ids):
-        texts.append(rnd.choice(hints).format(*rnd.choice(useless_hint)))
+    result, seen, again = [], set(), []
+    for spot in first + others:
+        if spot.item not in seen:
+            seen.add(spot.item)
+            result.append(spot)
+        else:
+            again.append(spot)
+    return result + again  # other copies of an item (second sword, bracelet, ...) last
 
-    texts = texts[:len(hint_text_ids)]
-    rnd.shuffle(texts)
+
+def _vagueHints(rnd, item_spots):
+    return [("They say that %s rests in %s." % (_vagueItem(spot.item), AREA_RIDDLES.get(spot.metadata.area, spot.metadata.area)), spot.item)
+            for spot in item_spots]
+
+
+def _specificHints(rnd, item_spots):
+    return [(rnd.choice(hints).format("{%s}" % spot.item, spot.metadata.area), spot.item) for spot in item_spots]
+
+
+def _heroHints(rnd, spots, required):
+    areas = sorted({spot.metadata.area for spot in spots})
+    needed = {spot.metadata.area for spot in required}
+    useful = {spot.metadata.area for spot in spots if spot.item in hint_items}
+    result = ["They say that %s is on the way of the hero." % name for name in areas if name in needed]
+    result += ["They say that %s is a foolish choice." % name for name in areas if name not in needed and name not in useful]
+    rnd.shuffle(result)
+    return result
+
+
+def addStyledHints(rom, rnd, logic, style):
+    """Hints on the owl statues and library books for settings.hints 'off', 'vague', 'hero' or 'mixed'."""
+    count = len(hint_text_ids)
+    if style == 'off':
+        texts = ["Hoot! You will have to find your own way."] * OWL_HINT_COUNT
+        texts += ["The pages are blank."] * (count - OWL_HINT_COUNT)
+    else:
+        spots = [spot for spot in logic.iteminfo_list
+                 if spot.item is not None and len(spot.getOptions()) > 1 and spot.metadata.area]
+        required = [spot for spot in requiredSpots(logic, spots) if not _ownDungeonKey(spot)]
+        item_spots = _itemSpotsInOrder(rnd, spots, required)
+        hero = _heroHints(rnd, spots, required)
+        if style == 'vague':
+            texts = [text for text, item in _vagueHints(rnd, item_spots)]
+        elif style == 'hero':
+            # Like OoT, hints repeat when there are more spots than areas to hint
+            texts = hero * (count // max(1, len(hero)) + 1) if hero else []
+        else:  # mixed: every spot gets a random kind of hint, no item hinted twice
+            pools = [_vagueHints(rnd, item_spots), _specificHints(rnd, item_spots), [(text, None) for text in hero]]
+            texts, hinted = [], set()
+            while len(texts) < count and any(pools):
+                pool = rnd.choice([pool for pool in pools if pool])
+                text, item = pool.pop(0)
+                if item is not None and item in hinted:
+                    continue
+                hinted.add(item)
+                texts.append(text)
+        texts = texts[:count]
+        while len(texts) < count:
+            texts.append(rnd.choice(hints).format(*rnd.choice(useless_hint)))
+        rnd.shuffle(texts)
+
     for text_id, text in zip(hint_text_ids, texts):
         rom.texts[text_id] = formatText(text)
     for text_id in range(0x200, 0x20C, 2):

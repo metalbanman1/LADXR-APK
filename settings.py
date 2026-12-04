@@ -266,12 +266,13 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                     ('6', '6', '6 Dungeons'), ('7', '7', '7 Dungeons'), ('8', '8', '8 Dungeons')], default='5',
                 description="""Amount of dungeons in the dungeon chain.""",
                 visible_if=["overworld", "dungeonchain"]),
-            Setting('hints', 'Special', '*', 'Hints', options=[('', '', 'Off'), ('riddle', 'r', 'Vague'), ('plain', 'p', 'Specific'), ('mixed', 'm', 'Mixed')], default='',
-                description='''Ocarina of Time style hints from the owl statues and library books: which areas hold items you need to beat the game ("way of the hero"), which hold nothing useful ("foolish"), how many needed items an area holds, and where some items are (needed ones first). Keys in their own dungeon do not count.
-[Off] The original hints: "X is at Y" for random important items.
-[Vague] Riddles for items and places.
-[Specific] Exact item and place names.
-[Mixed] Riddles for items, exact place names.'''),
+            Setting('hints', 'Special', '*', 'Hints', options=[('off', 'o', 'Off'), ('vague', 'v', 'Vague'), ('', '', 'Specific'), ('hero', 'h', 'Hero'), ('mixed', 'm', 'Mixed')], default='',
+                description='''What the owl statues and library books tell you.
+[Off] No hints at all.
+[Vague] Riddles for the item and the place; the item riddle fits more than one item ("a way over obstacles rests in the cave of the tail").
+[Specific] The original hints: "X is at Y" for important items.
+[Hero] Ocarina of Time style: which areas hold items you need to beat the game ("way of the hero") and which hold nothing useful ("foolish"). Keys in their own dungeon do not count.
+[Mixed] Every owl and book gives a random one of the Vague, Specific or Hero hints.'''),
             Setting('owlstatues', 'Special', 'o', 'Owl statues', options=[('', '', 'Never'), ('dungeon', 'D', 'In dungeons'), ('overworld', 'O', 'On the overworld'), ('both', 'B', 'Dungeons and Overworld')], default='',
                 description='Replaces the hints from owl statues with additional randomized items.'),
             Setting('keyholesanity', 'Special', 'K', 'Keyhole sanity', default=False,

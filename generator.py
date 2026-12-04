@@ -188,7 +188,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.aesthetics.noSwordMusic(rom)
     patches.aesthetics.reduceMessageLengths(rom, rnd)
     if settings.hints:
-        hints.addWayOfTheHeroHints(rom, rnd, logic, settings.hints)
+        hints.addStyledHints(rom, rnd, logic, settings.hints)
     else:
         hints.addHints(rom, rnd, logic.iteminfo_list)
     patches.aesthetics.allowColorDungeonSpritesEverywhere(rom)

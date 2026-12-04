@@ -876,24 +876,29 @@ var options =
   "category": "Special",
   "short_key": "*",
   "label": "Hints",
-  "description": "Ocarina of Time style hints from the owl statues and library books: which areas hold items you need to beat the game (\"way of the hero\"), which hold nothing useful (\"foolish\"), how many needed items an area holds, and where some items are (needed ones first). Keys in their own dungeon do not count.\n[Off] The original hints: \"X is at Y\" for random important items.\n[Vague] Riddles for items and places.\n[Specific] Exact item and place names.\n[Mixed] Riddles for items, exact place names.",
+  "description": "What the owl statues and library books tell you.\n[Off] No hints at all.\n[Vague] Riddles for the item and the place; the item riddle fits more than one item (\"a way over obstacles rests in the cave of the tail\").\n[Specific] The original hints: \"X is at Y\" for important items.\n[Hero] Ocarina of Time style: which areas hold items you need to beat the game (\"way of the hero\") and which hold nothing useful (\"foolish\"). Keys in their own dungeon do not count.\n[Mixed] Every owl and book gives a random one of the Vague, Specific or Hero hints.",
   "aesthetic": false,
   "default": "",
   "options": [
    {
-    "key": "",
-    "short": "",
+    "key": "off",
+    "short": "o",
     "label": "Off"
    },
    {
-    "key": "riddle",
-    "short": "r",
+    "key": "vague",
+    "short": "v",
     "label": "Vague"
    },
    {
-    "key": "plain",
-    "short": "p",
+    "key": "",
+    "short": "",
     "label": "Specific"
+   },
+   {
+    "key": "hero",
+    "short": "h",
+    "label": "Hero"
    },
    {
     "key": "mixed",

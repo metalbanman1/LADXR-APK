@@ -52,19 +52,20 @@ foot, letter) with the d-pad and press **A**. **B** deletes, LINE jumps to the s
 Notes are saved per save file in cartridge RAM (bank 1-3, one per slot), right away without
 saving the game. A new file in the slot starts without notes. Game Boy Color only.
 
-## Way of the hero hints
+## Hints
 
-**Special → Hints** replaces the owl statue and library book hints with Ocarina of Time style
-hints (35 hint spots, shuffled):
+**Special → Hints** sets what the owl statues and library books tell you:
 
-* about 10 **way of the hero**: the area holds an item you need to beat the game
-* up to 8 **foolish**: nothing needed and no important item in the area
-* 5 **counts**: "... holds two things you need"
-* the rest **item hints**: where an item is, each needed item at most once first
+* **Off:** no hints at all.
+* **Vague:** riddles for the item and the place. The item riddle fits more than one item, e.g.
+  "a way over obstacles" is the Feather, Hookshot, Pegasus Boots or Rooster.
+* **Specific** (default): the original "X is at Y" hints.
+* **Hero:** Ocarina of Time style "way of the hero" (the area holds an item you need to beat the
+  game) and "foolish" (nothing useful there) hints. Keys in their own dungeon and items that
+  aren't randomized don't count. Hints repeat when there are more owls than areas.
+* **Mixed:** every owl and book gives a random Vague, Specific or Hero hint, no item twice.
 
-Small/nightmare keys in their own dungeon and items that are not randomized don't count.
-Wording: *Vague* (riddles for items and places), *Specific* (exact names) or *Mixed*
-(riddles for items, exact places). *Off* keeps the original hints.
+Item hints name the items you need first.
 
 ## How it works
 
