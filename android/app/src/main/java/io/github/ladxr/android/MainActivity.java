@@ -387,6 +387,73 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private static final String[][] RETROARCH_PACKAGES = {
+            {"com.retroarch.aarch64", "64-bit"}, {"com.retroarch", ""}, {"com.retroarch.ra32", "32-bit"}};
+    private static final String RELEASES_PAGE = "github.com/metalbanman1/LADXR-APK/releases";
+
+    /** Setup checklist for playing the ROMs in RetroArch. Only reads which RetroArch is installed and where from. */
+    private void showRetroArchSetup() {
+        android.content.pm.PackageManager pm = getPackageManager();
+        String found = null, kind = null;
+        boolean fromPlay = false;
+        for (String[] candidate : RETROARCH_PACKAGES) {
+            try {
+                pm.getPackageInfo(candidate[0], 0);
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                continue;
+            }
+            found = candidate[0];
+            kind = candidate[1];
+            String installer = null;
+            try {
+                if (Build.VERSION.SDK_INT >= 30) installer = pm.getInstallSourceInfo(found).getInstallingPackageName();
+                else installer = pm.getInstallerPackageName(found);
+            } catch (Exception ignored) {
+            }
+            fromPlay = "com.android.vending".equals(installer);
+            if (!fromPlay) break;  // prefer a RetroArch that can install cores
+        }
+        Uri folder = getSaveFolder();
+        boolean is32 = "32-bit".equals(kind);
+
+        StringBuilder text = new StringBuilder();
+        if (found == null) {
+            text.append("\u274C RetroArch is not installed.\n    Get it from retroarch.com (Download \u2192 Android). The Play Store version cannot install cores.\n\n");
+        } else if (fromPlay) {
+            text.append("\u274C RetroArch is the Play Store version, which cannot install cores.\n    Install the one from retroarch.com instead (Download \u2192 Android).\n\n");
+        } else {
+            text.append("\u2705 RetroArch is installed").append(kind.isEmpty() ? "" : " (" + kind + ")").append(".\n\n");
+        }
+        if (folder != null) {
+            text.append("\u2705 ROMs are saved to ").append(folderName(folder)).append(".\n\n");
+        } else {
+            text.append("\u274C No ROM folder chosen yet. Tap \"Choose a folder\" at the top of the app.\n\n");
+        }
+        text.append("Do these once in RetroArch:\n\n");
+        text.append("1. Install the core: download ")
+                .append(is32 ? "sameboy_libretro_android_armv7.zip (unzip it)" : "sameboy_libretro_android.so")
+                .append(" from ").append(RELEASES_PAGE)
+                .append(", then in RetroArch: Load Core \u2192 Install or Restore a Core \u2192 pick the file.\n\n");
+        text.append("2. Let RetroArch see your ROMs: Android Settings \u2192 Apps \u2192 RetroArch \u2192 Permissions \u2192 Files: allow access to all files (on some phones: Settings \u2192 Apps \u2192 Special app access \u2192 All files access).\n\n");
+        text.append("3. Play: Load Content \u2192 ").append(folder != null ? folderName(folder) : "your ROM folder")
+                .append(" \u2192 pick the ROM \u2192 SameBoy.\n\n");
+        text.append("Don't use Online Updater \u2192 Update Installed Cores: it replaces this core with the normal SameBoy (install this one again if it happens).");
+
+        android.widget.TextView view = new android.widget.TextView(this);
+        view.setText(text);
+        view.setTextIsSelectable(true);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        view.setPadding(pad, pad / 2, pad, 0);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(view);
+        new AlertDialog.Builder(this)
+                .setTitle("RetroArch setup")
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .setNeutralButton("Check again", (d, which) -> showRetroArchSetup())
+                .show();
+    }
+
     /** Called from assets/web/js/android-bridge.js */
     private class Bridge {
         @JavascriptInterface
@@ -446,6 +513,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void pickFile(String inputId) {
             runOnUiThread(() -> pickFileFor(inputId));
+        }
+
+        @JavascriptInterface
+        public void showRetroArchSetup() {
+            runOnUiThread(MainActivity.this::showRetroArchSetup);
         }
 
         @JavascriptInterface

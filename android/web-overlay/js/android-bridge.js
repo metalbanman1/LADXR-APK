@@ -122,6 +122,14 @@
             enter.textContent = "Enter code";
             enter.onclick = enterSettingsCode;
             bar.appendChild(spacer);
+            if (window.LADXRAndroid.showRetroArchSetup) {
+                var setup = document.createElement("button");
+                setup.className = "small";
+                setup.style.margin = "0";
+                setup.textContent = "RetroArch setup";
+                setup.onclick = function () { window.LADXRAndroid.showRetroArchSetup(); };
+                bar.appendChild(setup);
+            }
             bar.appendChild(share);
             bar.appendChild(enter);
         }
