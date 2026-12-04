@@ -63,8 +63,8 @@ hints (35 hint spots, shuffled):
 * the rest **item hints**: where an item is, each needed item at most once first
 
 Small/nightmare keys in their own dungeon and items that are not randomized don't count.
-Wording: *Way of the hero* (plain names), *riddles* (riddles for items and places) or
-*riddle items* (riddles for items, plain place names).
+Wording: *Vague* (riddles for items and places), *Specific* (exact names) or *Mixed*
+(riddles for items, exact places). *Off* keeps the original hints.
 
 ## How it works
 
