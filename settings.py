@@ -267,9 +267,9 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                 description="""Amount of dungeons in the dungeon chain.""",
                 visible_if=["overworld", "dungeonchain"]),
             Setting('lostwoods', 'Special', '+', 'Lost Woods', options=[('', '', 'Off'), ('nohint', 'n', 'No hint'), ('hints', 'h', 'Hints')], default='',
-                description='''A + shaped clearing in the south west of the Mysterious Woods loops back into itself unless you walk a secret route of 4 to 10 steps, always ending with up. A wrong step starts over; at the start, going down leaves the woods.
+                description='''A + shaped clearing in the south west of the Mysterious Woods (the way in from Mabe Village) loops back into itself until you walk a secret route of 4 to 10 steps, always ending with up. A wrong step starts over; at the start, going down leaves the woods. Once solved, the clearing stays open.
 [No hint] Find it yourself: the compass sound plays after every correct step.
-[Hints] No sounds, but the route is told by the library book (with the magnifying lens), an owl statue, or a faded sign in the clearing that shows only some of the steps.'''),
+[Hints] No sounds, but the route is told by the library book (with the magnifying lens), an owl statue, or a faded sign south of the woods that shows only some of the steps. The logic makes sure you can reach the hint before you need to pass the woods; the spoiler log tells where it is.'''),
             Setting('signmaze', 'Special', '=', 'Random signpost maze', default=False,
                 description='The signpost maze on the way to Mamu (south of Animal Village) uses its 14 signs in a new order. Every sign still points at the next one.'),
             Setting('eggpath', 'Special', '$', 'Random egg path', default=False,

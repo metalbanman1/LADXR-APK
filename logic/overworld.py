@@ -7,6 +7,9 @@ import worldSetup
 class World:
     def __init__(self, options, world_setup, r):
         self.entrances = {}
+        # Lost Woods hint (patches.lostwoods): ('book'|'owl'|'sign', owl text id) or None
+        lostwoods_hint = world_setup.lostwoods_hint if options.lostwoods else None
+        lostwoods_hint_needed = lostwoods_hint is not None and lostwoods_hint[0] in ('book', 'owl')
 
         mabe_village = Location("Mabe Village")
         Location().add(HeartPiece(0x2A4)).connect(mabe_village, r.bush)  # well
@@ -35,7 +38,8 @@ class World:
         self._addEntrance("madambowwow", mabe_village, None, None)
         self._addEntrance("ulrira", mabe_village, None, None)
         self._addEntrance("mabe_phone", mabe_village, self._createShopSanity(options, 1, 0x2CB), None)
-        self._addEntrance("library", mabe_village, None, None)
+        library = Location("Library") if lostwoods_hint_needed and lostwoods_hint[0] == 'book' else None
+        self._addEntrance("library", mabe_village, library, None)
         self._addEntrance("trendy_shop", mabe_village, trendy_shop, r.bush)
         self._addEntrance("d1", mabe_village, None, TAIL_CAVE_OPENED)
         self._addEntranceRequirementExit("d1", None) # if exiting, you do not need the key
@@ -85,7 +89,14 @@ class World:
         self._addEntrance("ghost_house", ghost_hut_outside, ghost_hut_inside, None)
 
         ## Forest area
-        forest = Location("Forest").connect(mabe_village, r.bush) # forest stretches all the way from the start town to the witch hut
+        forest = Location("Forest") # forest stretches all the way from the start town to the witch hut
+        if options.lostwoods:
+            # The way in from Mabe goes through the Lost Woods clearing: you need the route (the hint, when
+            # there is one to find), and to cut the bushes. Going south out of the woods is always possible.
+            forest.connect(mabe_village, r.bush, back=False)
+            mabe_village.connect(forest, AND(r.bush, "LOSTWOODS_HINT") if lostwoods_hint_needed else r.bush, back=False)
+        else:
+            forest.connect(mabe_village, r.bush)
         Location().add(Chest(0x071)).connect(forest, POWER_BRACELET)  # chest at start forest with 2 zols
         forest_heartpiece = Location("Forest Heart Piece").add(HeartPiece(0x044))  # next to the forest, surrounded by pits
         forest.connect(forest_heartpiece, OR(BOOMERANG, FEATHER, HOOKSHOT, ROOSTER), back=False)
@@ -473,6 +484,15 @@ class World:
         self._addEntrance("right_fairy", right_taltal_connector_outside2, None, BOMB)
         self._addEntranceRequirementExit("right_fairy", None) # if exiting, you do not need bombs
         self._addEntrance("d7", d7_tower, None, None)
+
+        if lostwoods_hint_needed:
+            if lostwoods_hint[0] == 'book':  # the egg book, read with the magnifying lens
+                Location("Lost Woods Hint").add(KeyLocation("LOSTWOODS_HINT")).connect(library, r.shuffled_magnifier)
+            else:
+                owl_area = {0x1B6: writes_hut_outside, 0x1B7: graveyard, 0x1B9: slime_key_area, 0x1BA: prairie_plateau,
+                            0x1BB: animal_village, 0x1BC: raft_game, 0x1BD: armos_maze, 0x1BE: desert,
+                            0x22D: water_cave_hole}[lostwoods_hint[1]]
+                Location("Lost Woods Hint").add(KeyLocation("LOSTWOODS_HINT")).connect(owl_area, None)
         if options.logic != "casual": # D7 area ledge drops
             d7_platau.connect(heartpiece_swim_cave, FLIPPERS, back=False)
             d7_platau.connect(right_taltal_connector_outside1, None, back=False)

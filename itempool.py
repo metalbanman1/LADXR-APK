@@ -113,6 +113,9 @@ class ItemPool:
             default_item_pool = logic.world.map.get_item_pool()
         for item, count in default_item_pool.items():
             self.add(item, count)
+        lostwoods_hint = getattr(logic.world_setup, "lostwoods_hint", None) if settings.lostwoods else None
+        if lostwoods_hint is not None and lostwoods_hint[0] in ('book', 'owl'):
+            self.add("LOSTWOODS_HINT")
         if settings.boomerang != 'default' and settings.overworld != "random":
             self.add(BOOMERANG)
         if settings.owlstatues == 'both':

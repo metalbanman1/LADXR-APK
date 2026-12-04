@@ -4,7 +4,8 @@ a secret route.
 Leaving the clearing in any direction brings you back into it, unless the direction is the next step
 of a random route. The last step is always up, into room $60. A wrong step starts the route over. At
 the start of the route (also after a wrong step), going down leaves the woods normally (to room $80),
-so routes never start with down.
+so routes never start with down. Once the route is walked the room stays open (bit 6 of its room
+status, which is saved): only left (the map edge) still loops.
 
 The rooms around it ($60, $61, $70, $71, $80, $81, $82) use a player-made design (DESIGN below):
 the clearing is symmetric (the path is open at the same places on opposite sides), so looping back in
@@ -124,6 +125,38 @@ SIGN_ROOM = 0x80                                # the sign just south of the woo
 SIGN_TEXT = "Beware! The woods ahead play tricks on travelers."
 
 
+OWL_LOCATIONS = {  # owl text id -> the logic location (logic/overworld.py) the owl statue is in
+    0x1B6: "writes_hut_outside", 0x1B7: "graveyard", 0x1B9: "slime_key_area", 0x1BA: "prairie_plateau",
+    0x1BB: "animal_village", 0x1BC: "raft_game", 0x1BD: "armos_maze", 0x1BE: "desert", 0x22D: "water_cave_hole",
+}
+HINT_ITEM = "LOSTWOODS_HINT"  # logic: you have seen the hint
+
+
+def pickHint(rnd, settings):
+    """Where the route is told: (source, owl text id). Picked with the world setup, so the logic knows."""
+    if settings.lostwoods != 'hints':
+        return None
+    sources = ['book', 'sign']
+    if settings.owlstatues not in ('overworld', 'both'):  # owl statues with items give no hints
+        sources.append('owl')
+    source = rnd.choice(sources)
+    return source, rnd.choice(OVERWORLD_OWL_TEXT_IDS) if source == 'owl' else None
+
+
+def readHint(rom):
+    """pickHint's result read back from a ROM (for the spoiler log)."""
+    if bytes(rom.banks[0x02][0x3A6D:0x3A70]) != bytes([0xCD, STUB_ADDR & 0xFF, STUB_ADDR >> 8]):
+        return None
+    for text_id in OWL_NAMES:
+        if b"Walk this way" in rom.texts[text_id]:
+            return 'owl', text_id
+    if any(b"Lost in the" in rom.texts[t] for t in EGG_BOOK_TEXT_IDS):
+        return 'book', None
+    if rom.texts[SIGN_TEXT_ID].startswith(b"The words are"):
+        return 'sign', None
+    return None
+
+
 def randomRoute(rnd):
     length = rnd.randint(MIN_STEPS, MAX_STEPS)
     route = [rnd.choice([DIRECTION_RIGHT, DIRECTION_LEFT, DIRECTION_UP])]
@@ -154,13 +187,23 @@ def buildRooms(rom):
     re.store(rom)
 
 
-def addLostWoods(rom, rnd, mode, settings):
+def addLostWoods(rom, rnd, mode, settings, hint):
+    """hint: (source, owl text id) from pickHint, picked before the logic (None without hints)."""
     route = randomRoute(rnd)
     sound = "ld a, $08\n        ld [$D462], a  ; wCompassSfxCountdown" if mode == 'nohint' else ""
     stub = ASM("""
         ldh  a, [$FFF6]         ; hMapRoom
         cp   $%(room)02X
         jr   nz, notWoods
+        ld   a, [$%(status)04X]   ; wOverworldRoomStatus of the woods room
+        bit  6, a               ; solved before: the room is open
+        jr   z, notSolved
+        ld   a, c
+        cp   $01                ; left (the map edge): back into the room
+        jr   z, stay
+        xor  a                  ; z: go on normally
+        ret
+    notSolved:
         ld   a, [$%(progress)04X]
         ld   e, a
         and  a
@@ -190,6 +233,8 @@ def addLostWoods(rom, rnd, mode, settings):
         or   a                  ; nz: go to room a (the same room)
         ret
     through:
+        ld   hl, $%(status)04X
+        set  6, [hl]            ; solved: open for the rest of the game
         %(sound)s
     notWoods:
         xor  a
@@ -211,7 +256,7 @@ def addLostWoods(rom, rnd, mode, settings):
         ret
     route:
         db   %(route)s
-    """ % {"room": WOODS_ROOM, "progress": PROGRESS, "length": len(route), "sound": sound,
+    """ % {"room": WOODS_ROOM, "progress": PROGRESS, "status": 0xD800 + WOODS_ROOM, "length": len(route), "sound": sound,
            "route": ", ".join("$%02X" % d for d in route)}, STUB_ADDR)
     stub = binascii.unhexlify(stub)
     start = STUB_ADDR - 0x4000
@@ -226,17 +271,13 @@ def addLostWoods(rom, rnd, mode, settings):
               + "1816",      # jr $7A8D (.setRoom)
               fill_nop=True)
 
-    source = None
-    if mode == 'hints':
-        sources = ['book', 'sign']
-        if settings.owlstatues not in ('overworld', 'both'):
-            sources.append('owl')
-        source = rnd.choice(sources)
+    source, owl_text_id = hint if hint else (None, None)
+    if source is not None:
         if source == 'book':
             for text_id in EGG_BOOK_TEXT_IDS:
                 rom.texts[text_id] = _bookText(rom.texts[text_id], route)
         elif source == 'owl':
-            rom.texts[rnd.choice(OVERWORLD_OWL_TEXT_IDS)] = formatText(
+            rom.texts[owl_text_id] = formatText(
                 "Hoot! Lost in the woods? Walk this way: " + _arrows(route))
         else:
             shown = [d if rnd.random() < 0.5 else None for d in route]
@@ -261,13 +302,14 @@ def spoilerLines(rom):
     length = stub[stub.index(bytes.fromhex("1C7BFE")) + 3]
     start = stub.index(bytes.fromhex("3E63B7C9")) + 4
     route = list(stub[start:start + length])
-    where = "none (compass sound on every correct step)"
-    if rom.texts[SIGN_TEXT_ID].startswith(b"The words are"):
+    hint = readHint(rom)
+    if hint is None:
+        where = "none (compass sound on every correct step)"
+    elif hint[0] == 'sign':
         where = "the faded sign south of the woods ($80)"
-    elif any(b"Lost in the" in rom.texts[t] for t in EGG_BOOK_TEXT_IDS):
+    elif hint[0] == 'book':
         where = "the library book (with the magnifying lens)"
-    for text_id, name in OWL_NAMES.items():
-        if b"Walk this way" in rom.texts[text_id]:
-            where = name
+    else:
+        where = OWL_NAMES[hint[1]]
     return ["Lost Woods route: " + ", ".join(DIRECTION_NAMES[d] for d in route),
             "Lost Woods hint: " + where]
