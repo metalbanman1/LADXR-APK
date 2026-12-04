@@ -270,10 +270,11 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                 description='Replaces the hints from owl statues with additional randomized items.'),
             Setting('keyholesanity', 'Special', 'K', 'Keyhole sanity', default=False,
                 description='Makes the overworld keyholes give rewards and turns opening dungeons into findable items.'),
-            Setting('shopsanity', 'Special', 'N', 'Shopsanity', options=[('', '', 'Disabled'), ('basic', 'b', 'Basic'), ('important', 'i', 'Important')], default='',
+            Setting('shopsanity', 'Special', 'N', 'Shopsanity', options=[('', '', 'Disabled'), ('basic', 'b', 'Basic'), ('mixed', 'm', 'Mixed'), ('important', 'i', 'Important')], default='',
                 description='''
 Turns all the phone booths into extra shops, and lowers the prices, and allows buying the two shop items independent of each other.
 [Basic] Just extra shops.
+[Mixed] Each shop item has a 50% chance to be an important item, decided at random per shop item.
 [Important] Shops are guaranteed to have important items.
                 '''),
             Setting('superweapons', 'Special', 'q', 'Enable super weapons', default=False,

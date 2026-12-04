@@ -28,8 +28,8 @@ class ShopItem(ItemInfo):
     def configure(self, options):
         super().configure(options)
         self.__shopsanity = options.shopsanity != ''
-        if options.shopsanity == 'important':
-            self.OPTIONS = [opt for opt in self.OPTIONS if opt not in [
+        if options.shopsanity in ('important', 'mixed'):
+            self.IMPORTANT_OPTIONS = [opt for opt in self.OPTIONS if opt not in [
                 MAGNIFYING_LENS, MEDICINE, GOLD_LEAF,
                 MAGIC_POWDER, BOMB,
                 RUPEES_50, RUPEES_20, RUPEES_100, RUPEES_200, RUPEES_500,
@@ -45,6 +45,9 @@ class ShopItem(ItemInfo):
                 COMPASS0, COMPASS1, COMPASS2, COMPASS3, COMPASS4, COMPASS5, COMPASS6, COMPASS7, COMPASS8,
                 STONE_BEAK0, STONE_BEAK1, STONE_BEAK2, STONE_BEAK3, STONE_BEAK4, STONE_BEAK5, STONE_BEAK6, STONE_BEAK7, STONE_BEAK8,
             ]]
+            # With "mixed" the randomizer decides per shop item whether it is important-only (randomizer.py)
+            if options.shopsanity == 'important':
+                self.OPTIONS = self.IMPORTANT_OPTIONS
 
     def patch(self, rom, option):
         if self.__index == 0:

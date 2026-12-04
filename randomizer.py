@@ -53,10 +53,16 @@ class Randomizer:
                 elif item is not None:
                     ii.forced_item = item
 
+        if settings.shopsanity == 'mixed':
+            # Each shop item is important-only with 50% chance
+            for ii in self.__logic.iteminfo_list:
+                if type(ii).__name__ == "ShopItem" and ii.forced_item is None and self.rnd.random() < 0.5:
+                    ii.OPTIONS = ii.IMPORTANT_OPTIONS
+
         if settings.forwardfactor > 0.0 or settings.overworld in {'dungeonchain'}:
             item_placer = ForwardItemPlacer(self.__logic, settings.forwardfactor, settings.accessibility)
         else:
-            item_placer = RandomItemPlacer(self.__logic, settings.dungeon_keys, settings.nightmare_keys, settings.dungeon_beaks, settings.dungeon_maps, settings.owlstatues, settings.accessibility)
+            item_placer = RandomItemPlacer(self.__logic, settings.dungeon_keys, settings.nightmare_keys, settings.dungeon_beaks, settings.dungeon_maps, settings.owlstatues, settings.accessibility, settings.shopsanity)
         for item, count in self.readItemPool(settings, item_placer).items():
             if count > 0:
                 item_placer.addItem(item, count)
@@ -189,17 +195,20 @@ class ItemPlacer:
 
 
 class RandomItemPlacer(ItemPlacer):
-    def __init__(self, logic: logic.main.Logic, dungeon_keys_setting: str, nightmare_keys_setting: str, dungeon_beaks_setting: str, dungeon_maps_setting: str, owl_statue_setting: str, accessibility: str) -> None:
+    def __init__(self, logic: logic.main.Logic, dungeon_keys_setting: str, nightmare_keys_setting: str, dungeon_beaks_setting: str, dungeon_maps_setting: str, owl_statue_setting: str, accessibility: str, shopsanity_setting: str = '') -> None:
         super().__init__(logic, accessibility)
         self.dungeon_keys_setting = dungeon_keys_setting
         self.nightmare_keys_setting = nightmare_keys_setting
         self.dungeon_beaks_setting = dungeon_beaks_setting
         self.dungeon_maps_setting = dungeon_maps_setting
         self.owl_statue_setting = owl_statue_setting
+        self.shopsanity_setting = shopsanity_setting
 
     def run(self, rnd: random.Random) -> None:
         assert sum(self._item_pool.values()) == len(self._spots), "%d != %d" % (sum(self._item_pool.values()), len(self._spots))
-        assert self.logicStillValid(), "Sanity check failed: %s" % (self.logicStillValid(verbose=True))
+        if not self.logicStillValid():
+            # Can happen with random entrances: the world itself is not completable. Try another world.
+            raise Error("World is not completable")
 
         # Place keys that are restricted to their dungeon first to avoid running out of valid spots
         dungeon_keys = []
@@ -211,6 +220,11 @@ class RandomItemPlacer(ItemPlacer):
             dungeon_keys += [item for item in self.getItemListWithMultiplicity() if item.startswith("NIGHTMARE_KEY")]
         rnd.shuffle(dungeon_keys)
 
+        # Then fill the spots that only take a few kinds of items (important-only shop items with shopsanity). Placed at random
+        # with everything else, those items are usually gone before a shop spot comes up, and the attempt fails.
+        restricted_spots = [spot for spot in self._spots if type(spot).__name__ == "ShopItem" and spot.OPTIONS is getattr(spot, "IMPORTANT_OPTIONS", None)]
+        rnd.shuffle(restricted_spots)
+
         bail_counter = 0
         total = max(1, sum(self._item_pool.values()))
         while self._item_pool:
@@ -220,14 +234,29 @@ class RandomItemPlacer(ItemPlacer):
                 success = self.placeSpecificItem(dungeon_keys[0], rnd)
                 if success:
                     dungeon_keys.pop(0)
+            elif restricted_spots:
+                success = self.__placeInSpot(restricted_spots[0], rnd)
+                if success:
+                    restricted_spots.pop(0)
             else:
                 success = self.__placeItem(rnd)
             if not success:
                 bail_counter += 1
                 if bail_counter > 10:
-                    raise Error("Failed to place an item for a bunch of retries")
+                    # Random picks keep failing; before throwing the whole world away, try every open spot once.
+                    if dungeon_keys or restricted_spots or not self.__placeInAnySpot(rnd):
+                        raise Error("Failed to place an item for a bunch of retries")
+                    bail_counter = 0
             else:
                 bail_counter = 0
+
+    def __placeInAnySpot(self, rnd: random.Random) -> bool:
+        spots = self._spots.copy()
+        rnd.shuffle(spots)
+        for spot in spots:
+            if self.__placeInSpot(spot, rnd):
+                return True
+        return False
 
     def __placeItem(self, rnd: random.Random) -> bool:
         # Random placement
@@ -248,6 +277,23 @@ class RandomItemPlacer(ItemPlacer):
             #print("Failed to place:", item)
             return False
         #print("Placed:", item)
+        return True
+
+    def __placeInSpot(self, spot: locations.itemInfo.ItemInfo, rnd: random.Random) -> bool:
+        options = [i for i in spot.getOptions() if i in self._item_pool]
+        if not options:
+            return False
+        item = rnd.choice(options)
+
+        spot.item = item
+        self.removeItem(item)
+        self.removeSpot(spot)
+
+        if not self.logicStillValid():
+            spot.item = None
+            self.addItem(item)
+            self.addSpot(spot)
+            return False
         return True
 
     def placeSpecificItem(self, item: str, rnd: random.Random) -> bool:

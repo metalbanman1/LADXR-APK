@@ -916,7 +916,7 @@ var options =
   "category": "Special",
   "short_key": "N",
   "label": "Shopsanity",
-  "description": "\nTurns all the phone booths into extra shops, and lowers the prices, and allows buying the two shop items independent of each other.\n[Basic] Just extra shops.\n[Important] Shops are guaranteed to have important items.\n                ",
+  "description": "\nTurns all the phone booths into extra shops, and lowers the prices, and allows buying the two shop items independent of each other.\n[Basic] Just extra shops.\n[Mixed] Each shop item has a 50% chance to be an important item, decided at random per shop item.\n[Important] Shops are guaranteed to have important items.\n                ",
   "aesthetic": false,
   "default": "",
   "options": [
@@ -929,6 +929,11 @@ var options =
     "key": "basic",
     "short": "b",
     "label": "Basic"
+   },
+   {
+    "key": "mixed",
+    "short": "m",
+    "label": "Mixed"
    },
    {
     "key": "important",
