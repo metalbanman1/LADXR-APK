@@ -266,6 +266,12 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                     ('6', '6', '6 Dungeons'), ('7', '7', '7 Dungeons'), ('8', '8', '8 Dungeons')], default='5',
                 description="""Amount of dungeons in the dungeon chain.""",
                 visible_if=["overworld", "dungeonchain"]),
+            Setting('hints', 'Special', '*', 'Hints', options=[('', '', 'Original'), ('plain', 'p', 'Way of the hero'), ('riddle', 'r', 'Way of the hero, riddles'), ('mixed', 'm', 'Way of the hero, riddle items')], default='',
+                description='''Hints given by owl statues and library books.
+[Original] "X is at Y" for random important items.
+[Way of the hero] Like Ocarina of Time: which areas hold items you need to beat the game ("way of the hero"), which hold nothing useful ("foolish"), how many needed items an area holds, and where some items are (needed ones first). Keys in their own dungeon do not count.
+[Riddles] The same, with riddles for items and places.
+[Riddle items] Riddles for items, plain place names.'''),
             Setting('owlstatues', 'Special', 'o', 'Owl statues', options=[('', '', 'Never'), ('dungeon', 'D', 'In dungeons'), ('overworld', 'O', 'On the overworld'), ('both', 'B', 'Dungeons and Overworld')], default='',
                 description='Replaces the hints from owl statues with additional randomized items.'),
             Setting('keyholesanity', 'Special', 'K', 'Keyhole sanity', default=False,

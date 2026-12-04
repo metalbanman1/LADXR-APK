@@ -872,6 +872,37 @@ var options =
   ]
  },
  {
+  "key": "hints",
+  "category": "Special",
+  "short_key": "*",
+  "label": "Hints",
+  "description": "Hints given by owl statues and library books.\n[Original] \"X is at Y\" for random important items.\n[Way of the hero] Like Ocarina of Time: which areas hold items you need to beat the game (\"way of the hero\"), which hold nothing useful (\"foolish\"), how many needed items an area holds, and where some items are (needed ones first). Keys in their own dungeon do not count.\n[Riddles] The same, with riddles for items and places.\n[Riddle items] Riddles for items, plain place names.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "Original"
+   },
+   {
+    "key": "plain",
+    "short": "p",
+    "label": "Way of the hero"
+   },
+   {
+    "key": "riddle",
+    "short": "r",
+    "label": "Way of the hero, riddles"
+   },
+   {
+    "key": "mixed",
+    "short": "m",
+    "label": "Way of the hero, riddle items"
+   }
+  ]
+ },
+ {
   "key": "owlstatues",
   "category": "Special",
   "short_key": "o",

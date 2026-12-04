@@ -52,6 +52,20 @@ foot, letter) with the d-pad and press **A**. **B** deletes, LINE jumps to the s
 Notes are saved per save file in cartridge RAM (bank 1-3, one per slot), right away without
 saving the game. A new file in the slot starts without notes. Game Boy Color only.
 
+## Way of the hero hints
+
+**Special → Hints** replaces the owl statue and library book hints with Ocarina of Time style
+hints (35 hint spots, shuffled):
+
+* about 10 **way of the hero**: the area holds an item you need to beat the game
+* up to 8 **foolish**: nothing needed and no important item in the area
+* 5 **counts**: "... holds two things you need"
+* the rest **item hints**: where an item is, each needed item at most once first
+
+Small/nightmare keys in their own dungeon and items that are not randomized don't count.
+Wording: *Way of the hero* (plain names), *riddles* (riddles for items and places) or
+*riddle items* (riddles for items, plain place names).
+
 ## How it works
 
 `patches/controls.asm` replaces the game's joypad reading. To read the extra buttons it sends
