@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
     private static final int MAX_PICKED_FILE_SIZE = 16 * 1024 * 1024;
     private static final String PREFS = "ladxr";
     private static final String PREF_SAVE_FOLDER = "saveFolder";
+    private static final String PREF_SETTINGS = "settings";
 
     private static final Map<String, String> MIME_TYPES = new HashMap<>();
     static {
@@ -370,6 +371,19 @@ public class MainActivity extends Activity {
         public String getSaveFolderName() {
             Uri folder = getSaveFolder();
             return folder == null ? "" : folderName(folder);
+        }
+
+        /** The randomizer settings (short settings string), kept across app restarts. */
+        @JavascriptInterface
+        public String loadSettings() {
+            return getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_SETTINGS, "");
+        }
+
+        @JavascriptInterface
+        @SuppressWarnings("ApplySharedPref")
+        public void saveSettings(String settings) {
+            // commit(), not apply(): written right away, so a force close right after a change keeps it
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(PREF_SETTINGS, settings == null ? "" : settings).commit();
         }
 
         /** Opens the system file picker for the page's file input with this id. */

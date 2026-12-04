@@ -4,6 +4,23 @@
 (function () {
     if (!window.LADXRAndroid) return;
 
+    // Settings: the page keeps them in the address (#...), which is lost when the app closes.
+    // Save them in the app on every change and restore them on start (main page only).
+    var onMainPage = /(^|\/)(index\.html)?$/.test(location.pathname);
+    if (onMainPage && window.LADXRAndroid.loadSettings) {
+        try {
+            if (!location.hash || location.hash === "#") {
+                var saved = window.LADXRAndroid.loadSettings();
+                if (saved) history.replaceState(null, "", "#" + saved);
+            }
+        } catch (e) {
+            console.log("Restoring settings failed: " + e);
+        }
+        window.addEventListener("hashchange", function () {
+            window.LADXRAndroid.saveSettings(decodeURI(location.hash.replace(/^#/, "")));
+        });
+    }
+
     function toBase64(buffer) {
         var bytes = new Uint8Array(buffer);
         var chunks = [];

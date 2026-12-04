@@ -28,7 +28,12 @@ async function loadPyodideAndPackages() {
 let pyodideReadyPromise = loadPyodideAndPackages();
 
 self.onmessage = async (event) => {
-    await pyodideReadyPromise;
+    try {
+        await pyodideReadyPromise;
+    } catch (error) {
+        self.postMessage({type: "done", id: event.data.id, success: false, message: "Starting the randomizer failed: " + error});
+        return;
+    }
     try {
         self.pyodide.FS.writeFile("/input.gbc", event.data["input.gbc"]);
         self.pyodide.FS.writeFile("/spoiler.txt", "");

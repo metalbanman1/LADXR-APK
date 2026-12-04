@@ -2,7 +2,8 @@
 """Builds the WebView assets for the Android app into app/src/main/assets/web.
 
 The result is the LADXR web UI (../www) made to work fully offline:
-  * the randomizer's Python sources are packed into js/ladxr.tar.gz (like launch_web_ui.py does)
+  * the randomizer's Python sources are packed into js/ladxr.tar (launch_web_ui.py serves a .tar.gz; a .gz asset
+    would be unpacked by the Android build tools)
   * the Pyodide runtime (and the Pillow package) is bundled instead of loaded from a CDN
   * mini.css is bundled instead of loaded from a CDN
   * js/android-bridge.js is injected into every page so downloads go to the native app
@@ -140,7 +141,7 @@ def bundle_pyodide(out, skip_packages):
 
 def build_ladxr_tarball(dest):
     os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with tarfile.open(dest, "w:gz") as tar:
+    with tarfile.open(dest, "w") as tar:
         for root, dirs, files in os.walk(REPO_DIR):
             dirs[:] = sorted(d for d in dirs if d not in TAR_EXCLUDE_DIRS)
             for name in sorted(files):
@@ -170,8 +171,9 @@ def main():
         if name.endswith(".png"):
             shutil.copy(os.path.join(REPO_DIR, "gfx", name), gfx_out)
 
+    # A plain .tar: Android's build tools decompress .gz assets and drop the extension.
     log("packing randomizer sources")
-    build_ladxr_tarball(os.path.join(out, "js", "ladxr.tar.gz"))
+    build_ladxr_tarball(os.path.join(out, "js", "ladxr.tar"))
 
     bundle_pyodide(out, args.skip_pyodide_packages)
 
@@ -182,6 +184,8 @@ def main():
     pyodide_cdn_js = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/pyodide.js"
     patch(os.path.join(out, "js", "worker.js"), f'importScripts("{pyodide_cdn_js}");', 'importScripts("../pyodide/pyodide.js");')
     patch(os.path.join(out, "js", "worker.js"), "await loadPyodide()", 'await loadPyodide({indexURL: "/pyodide/"})')
+    patch(os.path.join(out, "js", "worker.js"), 'fetch("ladxr.tar.gz")).arrayBuffer(), "gztar"', 'fetch("ladxr.tar")).arrayBuffer(), "tar"')
+    patch(os.path.join(out, "gfx2bin.html"), 'fetch("js/ladxr.tar.gz")).arrayBuffer(), "gztar"', 'fetch("js/ladxr.tar")).arrayBuffer(), "tar"')
     for name in sorted(os.listdir(out)):
         if not name.endswith(".html"):
             continue
