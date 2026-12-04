@@ -18,6 +18,7 @@ import patches.music
 import patches.core
 import patches.phone
 import patches.mapnotes
+import patches.eggpath
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -187,6 +188,8 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.colorBook.fixColorBook(rom)
     patches.aesthetics.noSwordMusic(rom)
     patches.aesthetics.reduceMessageLengths(rom, rnd)
+    if settings.eggpath:
+        patches.eggpath.randomizeEggPath(rom, rnd)
     if settings.hints:
         hints.addStyledHints(rom, rnd, logic, settings.hints)
     else:

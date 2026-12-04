@@ -266,6 +266,8 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                     ('6', '6', '6 Dungeons'), ('7', '7', '7 Dungeons'), ('8', '8', '8 Dungeons')], default='5',
                 description="""Amount of dungeons in the dungeon chain.""",
                 visible_if=["overworld", "dungeonchain"]),
+            Setting('eggpath', 'Special', '$', 'Random egg path', default=False,
+                description='The 4 routes through the Wind Fish\'s Egg get random directions and 4 to 16 steps. The book in the library (read it with the magnifying lens) shows the route like normal.'),
             Setting('hints', 'Special', '*', 'Hints', options=[('off', 'o', 'Off'), ('vague', 'v', 'Vague'), ('', '', 'Specific'), ('hero', 'h', 'Hero'), ('mixed', 'm', 'Mixed')], default='',
                 description='''What the owl statues and library books tell you.
 [Off] No hints at all.

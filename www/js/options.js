@@ -872,6 +872,15 @@ var options =
   ]
  },
  {
+  "key": "eggpath",
+  "category": "Special",
+  "short_key": "$",
+  "label": "Random egg path",
+  "description": "The 4 routes through the Wind Fish's Egg get random directions and 4 to 16 steps. The book in the library (read it with the magnifying lens) shows the route like normal.",
+  "aesthetic": false,
+  "default": false
+ },
+ {
   "key": "hints",
   "category": "Special",
   "short_key": "*",

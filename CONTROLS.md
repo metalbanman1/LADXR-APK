@@ -67,6 +67,12 @@ saving the game. A new file in the slot starts without notes. Game Boy Color onl
 
 Item hints name the items you need first.
 
+## Random egg path
+
+**Special → Random egg path**: the 4 routes through the Wind Fish's Egg get random directions
+(left, right, up; always ending with up) and 4 to 16 steps. Read the book in the library with the
+magnifying lens to see the route, like normal: it picks one of the 4 and shows its arrows.
+
 ## How it works
 
 `patches/controls.asm` replaces the game's joypad reading. To read the extra buttons it sends
