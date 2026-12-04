@@ -28,12 +28,20 @@ Extra Buttons.
 
 ## Installing on Android (e.g. Anbernic RG405V)
 
-1. Download `sameboy_extra_buttons_libretro_android.so` (from the "Emulator core" GitHub
-   Actions artifact or a release) to the device. Use the `_armv7` file only if your
-   RetroArch is the 32-bit build.
+Use RetroArch from retroarch.com (the Play Store version cannot install cores).
+
+1. Download `sameboy_libretro_android.so` from a release to the device (for 32-bit RetroArch:
+   `sameboy_libretro_android_armv7.zip`, unzipped).
 2. RetroArch → Main Menu → Load Core → **Install or Restore a Core** → pick the file.
-3. Load your ROM with the core **SameBoy (Extra Buttons)**.
+3. Load your ROM with the SameBoy core.
 4. Leave X/Y/L/R/L2/R2 mapped to RetroPad X/Y/L/R/L2/R2 (the default).
+
+Releases name the core like the official SameBoy core (`sameboy_libretro_android.so`), so
+RetroArch's own SameBoy core info applies and it opens .gb/.gbc files without extra setup.
+It replaces the official SameBoy core; Online Updater → Update Installed Cores would put the
+official one back (install this one again afterwards). If you keep the build's own name
+(`sameboy_extra_buttons_libretro_android.so`), RetroArch needs
+`sameboy_extra_buttons_libretro.info` in its Core Info folder (Settings → Directory → Core Info).
 
 ## Building
 
