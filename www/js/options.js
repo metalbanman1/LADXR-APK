@@ -872,6 +872,15 @@ var options =
   ]
  },
  {
+  "key": "signmaze",
+  "category": "Special",
+  "short_key": "=",
+  "label": "Random signpost maze",
+  "description": "The signpost maze on the way to Mamu (south of Animal Village) uses its 14 signs in a new order. Every sign still points at the next one.",
+  "aesthetic": false,
+  "default": false
+ },
+ {
   "key": "eggpath",
   "category": "Special",
   "short_key": "$",

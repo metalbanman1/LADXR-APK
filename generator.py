@@ -19,6 +19,7 @@ import patches.core
 import patches.phone
 import patches.mapnotes
 import patches.eggpath
+import patches.signmaze
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -188,6 +189,8 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.colorBook.fixColorBook(rom)
     patches.aesthetics.noSwordMusic(rom)
     patches.aesthetics.reduceMessageLengths(rom, rnd)
+    if settings.signmaze:
+        patches.signmaze.randomizeSignMaze(rom, rnd)
     if settings.eggpath:
         patches.eggpath.randomizeEggPath(rom, rnd)
     if settings.hints:

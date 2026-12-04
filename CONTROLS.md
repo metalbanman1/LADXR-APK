@@ -73,6 +73,12 @@ Item hints name the items you need first.
 (left, right, up; always ending with up) and 4 to 16 steps. Read the book in the library with the
 magnifying lens to see the route, like normal: it picks one of the 4 and shows its arrows.
 
+## Random signpost maze
+
+**Special → Random signpost maze**: the 14 signs of the maze on the way to Mamu (south of Animal
+Village) have to be read in a new order. Each sign still points at the next one; the first one is
+still right below the sign that starts the maze, the last one still opens Mamu's cave.
+
 ## How it works
 
 `patches/controls.asm` replaces the game's joypad reading. To read the extra buttons it sends
