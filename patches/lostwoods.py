@@ -179,9 +179,24 @@ def _bookText(old, route):
     return text.rstrip(b" ") + b"\xff"
 
 
+OVERWORLD_TILESETS = 0x2E73  # bank $20: OverworldTilesetsTable, one entry per 2x2 block of rooms
+TILESET_MYSTERIOUS_WOODS = 0x20
+TILESET_KEEP = 0x0F
+
+
+def _tilesetIndex(room):
+    return ((room >> 2) & 0xF8) | ((room >> 1) & 0x07)
+
+
 def buildRooms(rom):
     for room, tiles in DESIGN.items():
         storeRoom(rom, room, tiles)
+    # Room $80 now uses Mysterious Woods tiles (the raised forest floor). Its 2x2 block ($80, $81, $90,
+    # $91) kept the tileset of the previous room, which shows garbage after a warp or loading a save
+    # there; load the woods tileset instead (the other 3 rooms only use tiles every tileset has).
+    index = OVERWORLD_TILESETS + _tilesetIndex(0x80)
+    assert rom.banks[0x20][index] in (TILESET_KEEP, TILESET_MYSTERIOUS_WOODS)
+    rom.banks[0x20][index] = TILESET_MYSTERIOUS_WOODS
     re = RoomEditor(rom, WOODS_ROOM)
     re.entities = []   # no enemies in the clearing
     re.store(rom)
