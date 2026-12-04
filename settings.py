@@ -275,12 +275,12 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
             Setting('eggpath', 'Special', '$', 'Random egg path', default=False,
                 description='The 4 routes through the Wind Fish\'s Egg get random directions and 4 to 16 steps. The book in the library (read it with the magnifying lens) shows the route like normal.'),
             Setting('hints', 'Special', '*', 'Hints', options=[('off', 'o', 'Off'), ('vague', 'v', 'Vague'), ('', '', 'Specific'), ('hero', 'h', 'Hero'), ('mixed', 'm', 'Mixed')], default='',
-                description='''What the owl statues and library books tell you.
-[Off] No hints at all.
-[Vague] Riddles for the item and the place; the item riddle fits more than one item ("a way over obstacles rests in the cave of the tail").
-[Specific] The original hints: "X is at Y" for important items.
-[Hero] Ocarina of Time style: which areas hold items you need to beat the game ("way of the hero") and which hold nothing useful ("foolish"). Keys in their own dungeon do not count.
-[Mixed] Every owl and book gives a random one of the Vague, Specific or Hero hints.'''),
+                description='''What owl statues and library books tell you.
+[Off] No hints.
+[Vague] Riddles; the item could be one of a few.
+[Specific] Which item is where.
+[Hero] Way of the hero and foolish areas.
+[Mixed] A random mix of the above.'''),
             Setting('owlstatues', 'Special', 'o', 'Owl statues', options=[('', '', 'Never'), ('dungeon', 'D', 'In dungeons'), ('overworld', 'O', 'On the overworld'), ('both', 'B', 'Dungeons and Overworld')], default='',
                 description='Replaces the hints from owl statues with additional randomized items.'),
             Setting('keyholesanity', 'Special', 'K', 'Keyhole sanity', default=False,

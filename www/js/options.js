@@ -920,7 +920,7 @@ var options =
   "category": "Special",
   "short_key": "*",
   "label": "Hints",
-  "description": "What the owl statues and library books tell you.\n[Off] No hints at all.\n[Vague] Riddles for the item and the place; the item riddle fits more than one item (\"a way over obstacles rests in the cave of the tail\").\n[Specific] The original hints: \"X is at Y\" for important items.\n[Hero] Ocarina of Time style: which areas hold items you need to beat the game (\"way of the hero\") and which hold nothing useful (\"foolish\"). Keys in their own dungeon do not count.\n[Mixed] Every owl and book gives a random one of the Vague, Specific or Hero hints.",
+  "description": "What owl statues and library books tell you.\n[Off] No hints.\n[Vague] Riddles; the item could be one of a few.\n[Specific] Which item is where.\n[Hero] Way of the hero and foolish areas.\n[Mixed] A random mix of the above.",
   "aesthetic": false,
   "default": "",
   "options": [
