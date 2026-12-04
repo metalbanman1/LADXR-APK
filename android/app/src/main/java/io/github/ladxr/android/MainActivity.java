@@ -373,6 +373,29 @@ public class MainActivity extends Activity {
             return folder == null ? "" : folderName(folder);
         }
 
+        @JavascriptInterface
+        public void copyText(String text) {
+            runOnUiThread(() -> {
+                android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("LADXR settings", text));
+                Toast.makeText(MainActivity.this, "Copied", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        @JavascriptInterface
+        public void shareText(String text) {
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, "Share settings"));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, "No app to share with", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
         /** The randomizer settings (short settings string), kept across app restarts. */
         @JavascriptInterface
         public String loadSettings() {
