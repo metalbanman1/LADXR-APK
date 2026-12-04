@@ -295,6 +295,11 @@ Tapping Select still opens the map; on the pause screen a Select tap toggles the
             Setting('quicklift', 'User options', 'y', 'Quick lift', default=False,
                 description='Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet. A or B throws it.',
                 aesthetic=True),
+            Setting('mapnotes', 'User options', '!', 'Map notes', default=True,
+                description='''Write notes on the overworld map, e.g. to keep track of where entrances lead (Game Boy Color only).
+Rest the map cursor on a cell to see its note; Select writes or changes it (B closes the map).
+In the editor: A types, B deletes, Start saves, Select cancels. Notes are kept per save file.''',
+                aesthetic=True),
             Setting('quickrestock', 'User options', 'z', 'Quick restock', default=False,
                 description='Using an empty item buys one with rupees: an arrow for 1 rupee, a bomb or magic powder for 5 rupees.',
                 aesthetic=True),

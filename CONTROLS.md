@@ -9,6 +9,7 @@ they can be combined with any seed.
 | Quick dash/jump | Double tap a direction: run with the Pegasus Boots; while holding the shield, jump with Roc's Feather |
 | Quick lift | Push against a heavy rock for a moment to lift it (needs the Power Bracelet, not equipped); A or B throws it |
 | Quick restock | Using an empty item buys one: arrow 1 rupee, bomb 5, magic powder 5 |
+| Map notes (on by default) | Write a note on any visited cell of the map, e.g. where an entrance leads |
 
 Always on: Link's sprite shows the shield you own even when it isn't equipped.
 
@@ -34,6 +35,22 @@ keeps showing B and A.
 Bindings are saved per save file, in a part of the cartridge save RAM the original game never
 uses (RAM bank 1). They're kept immediately, without saving the game. A new file in the same slot
 (different name) starts without bindings.
+
+## Map notes
+
+On the map screen (Select in the game):
+
+* Cells with a note have a small dot in their top right corner.
+* Rest the cursor on a cell to see its note in a text box. A direction closes it again.
+* **Select** writes or changes the note of the cell under the cursor. **B** closes the map
+  (Select no longer does).
+
+In the editor: pick letters, arrows, symbols or a word (TO, FROM, CAVE, SHOP, KEY, ITEM, WARP,
+DONE) with the d-pad and press **A**. **B** deletes, LINE jumps to the second line, **Start**
+(or OK) saves, **Select** cancels. A note is 2 lines of 15 characters; an empty note removes it.
+
+Notes are saved per save file in cartridge RAM (bank 1-3, one per slot), right away without
+saving the game. A new file in the slot starts without notes. Game Boy Color only.
 
 ## How it works
 

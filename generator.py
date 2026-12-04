@@ -17,6 +17,7 @@ import patches.aesthetics
 import patches.music
 import patches.core
 import patches.phone
+import patches.mapnotes
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -275,6 +276,8 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.controls.fixShieldDisplay(rom)
     if settings.itembuttons or settings.quickdash != 'none' or settings.quicklift or settings.quickrestock:
         patches.controls.addControls(rom, settings)
+    if settings.mapnotes:
+        patches.mapnotes.addMapNotes(rom)
     if settings.quickswap == 'a':
         patches.core.quickswap(rom, 1)
     elif settings.quickswap == 'b':

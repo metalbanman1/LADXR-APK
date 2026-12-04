@@ -1027,6 +1027,15 @@ var options =
   "default": false
  },
  {
+  "key": "mapnotes",
+  "category": "User options",
+  "short_key": "!",
+  "label": "Map notes",
+  "description": "Write notes on the overworld map, e.g. to keep track of where entrances lead (Game Boy Color only).\nRest the map cursor on a cell to see its note; Select writes or changes it (B closes the map).\nIn the editor: A types, B deletes, Start saves, Select cancels. Notes are kept per save file.",
+  "aesthetic": true,
+  "default": true
+ },
+ {
   "key": "quickrestock",
   "category": "User options",
   "short_key": "z",
