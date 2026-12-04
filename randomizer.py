@@ -54,9 +54,9 @@ class Randomizer:
                     ii.forced_item = item
 
         if settings.shopsanity == 'mixed':
-            # Each shop item is important-only with 50% chance
+            # Each shop item is important-only with 25% chance
             for ii in self.__logic.iteminfo_list:
-                if type(ii).__name__ == "ShopItem" and ii.forced_item is None and self.rnd.random() < 0.5:
+                if type(ii).__name__ == "ShopItem" and ii.forced_item is None and self.rnd.random() < 0.25:
                     ii.OPTIONS = ii.IMPORTANT_OPTIONS
 
         if settings.forwardfactor > 0.0 or settings.overworld in {'dungeonchain'}:

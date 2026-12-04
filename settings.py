@@ -274,7 +274,7 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                 description='''
 Turns all the phone booths into extra shops, and lowers the prices, and allows buying the two shop items independent of each other.
 [Basic] Just extra shops.
-[Mixed] Each shop item has a 50% chance to be an important item, decided at random per shop item.
+[Mixed] Each shop item has a 25% chance to be an important item; the others can be anything.
 [Important] Shops are guaranteed to have important items.
                 '''),
             Setting('superweapons', 'Special', 'q', 'Enable super weapons', default=False,
