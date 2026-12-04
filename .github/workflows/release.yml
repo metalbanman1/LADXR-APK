@@ -66,11 +66,13 @@ jobs:
         cp android/app/build/outputs/apk/release/app-release.apk out/LADXR.apk
         cp emulator-core/dist/sameboy_extra_buttons_libretro_android.so out/
         cp emulator-core/dist/sameboy_extra_buttons_libretro_android_armv7.so out/
+        cp emulator-core/sameboy_extra_buttons_libretro.info out/
         cat > notes.md <<'NOTES'
         **Files**
         - `LADXR.apk`: the randomizer app for Android. Installs over earlier versions.
         - `sameboy_extra_buttons_libretro_android.so`: the "SameBoy (Extra Buttons)" RetroArch core for 64-bit Android (e.g. Anbernic RG405V). RetroArch → Load Core → Install or Restore a Core.
         - `sameboy_extra_buttons_libretro_android_armv7.so`: the same core for 32-bit RetroArch.
+        - `sameboy_extra_buttons_libretro.info`: core info, so RetroArch knows the core opens .gb/.gbc files. Put it in RetroArch's Core Info folder (Settings → Directory → Core Info).
 
         See CONTROLS.md for the extra controls.
         NOTES
