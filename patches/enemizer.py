@@ -186,7 +186,7 @@ def _pickRoom(rnd, settings, room, re, types, to_replace, pool, req):
     return {}
 
 
-def randomizeEnemies(rom, rnd, settings):
+def randomizeEnemies(rom, rnd, settings, enemy_swaps=None):
     requirements = RequirementsSettings(settings).enemy_requirements
     req = {e: repr(requirements[name]) if name in requirements else None for e, (tier, name) in ENEMIES.items()}
     pool = sorted(e for e in ENEMIES if settings.annoyingenemies != 'exclude' or e not in ANNOYING)
@@ -201,6 +201,7 @@ def randomizeEnemies(rom, rnd, settings):
         rooms += [room for room in range(0x100, ROOM_COUNT) if room != 0x2FF and room not in side_view]
 
     shared = {}
+    dungeon_of = dungeonRooms(rom) if enemy_swaps is not None else {}
     for room in rooms:
         re = RoomEditor(rom, room)
         types = {e for x, y, e in re.entities}
@@ -208,6 +209,15 @@ def randomizeEnemies(rom, rnd, settings):
             continue  # Goombas are (almost) only in side-view rooms
         to_replace = sorted(e for e in types if e in ENEMIES)
         if not to_replace:
+            continue
+        if room in dungeon_of:
+            # Enemy item locks: the dungeon's swaps (the logic expects them), where the sprite sheets allow
+            swaps = enemy_swaps.get(dungeon_of[room], {})
+            slots = [{sheet} for sheet in INDOOR_SPRITES[room - 0x100]]
+            replacements = {e: swaps[e] for e in to_replace if e in swaps and _fits(slots, swaps[e], re)}
+            if replacements and _valid(room, re, types, replacements):
+                re.entities = [(x, y, replacements.get(e, e)) for x, y, e in re.entities]
+                re.store(rom)
             continue
         # Rooms with the same entity list share its storage in the ROM: give them the same replacements
         key = (room >= 0x100, tuple(re.entities))
@@ -218,4 +228,142 @@ def randomizeEnemies(rom, rnd, settings):
         if replacements:
             re.entities = [(x, y, replacements.get(e, e)) for x, y, e in re.entities]
             re.store(rom)
+    if enemy_swaps is not None:
+        writeSwaps(rom, enemy_swaps)
     patches.enemies.fixGhoulDoorCheck(rom)
+
+
+# --- Enemy item locks (setting enemylocks) ---------------------------------------------------------
+# Each dungeon gets its own swaps ("in D3 every Keese becomes a Pols Voice"), picked with the world setup
+# so the logic can follow: in that dungeon an enemy's kill requirement becomes AND(old enemy, new enemy).
+# Picking happens before any ROM is loaded, so it uses enemizer_dungeons.json: per dungeon room (from the
+# original game) the enemy types in it and the enemies whose graphics fit its sprite sheets.
+import json
+import os
+import random as _random
+
+LAYOUTS_BANK, LAYOUTS_ADDR = 0x14, 0x0220  # MapLayout0..: 8x8 room ids per indoor map
+LAYOUT_DUNGEONS = {0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 12: 7}  # layout: dungeon (12: Eagle's Tower collapsed)
+DATA_FILE = os.path.join(os.path.dirname(__file__), "enemizer_dungeons.json")
+PROTECTED = {0x28, 0x0F}  # Mimic, Armos statue: part of puzzles, never swapped indoors
+SWAPS_BANK, SWAPS_ADDR, SWAPS_END = 0x37, 0x7E00, 0x7F00  # the swaps, for the spoiler log: magic, (dungeon, from, to)*, $FF
+SWAPS_MAGIC = 0xE5
+
+
+def dungeonRooms(rom):
+    rooms = {}
+    for layout, dungeon in LAYOUT_DUNGEONS.items():
+        data = rom.banks[LAYOUTS_BANK][LAYOUTS_ADDR + layout * 64:LAYOUTS_ADDR + layout * 64 + 64]
+        base = 0x200 if dungeon in (7, 8) else 0x100
+        for value in data:
+            if value:
+                rooms[base + value] = dungeon
+    for room in range(0x300, ROOM_COUNT):
+        rooms[room] = 0
+    return rooms
+
+
+def buildDungeonData(rom):
+    """The data file for pickDungeonSwaps, from the original ROM."""
+    side_view = _sideViewRooms(rom)
+    result = {}
+    for room, dungeon in sorted(dungeonRooms(rom).items()):
+        if room in side_view:
+            continue
+        re = RoomEditor(rom, room)
+        types = sorted({e for x, y, e in re.entities if e in ENEMIES and e not in PROTECTED})
+        if not types or GOOMBA in {e for x, y, e in re.entities}:
+            continue
+        sheets = bytes(rom.room_sprite_data_indoor[room - 0x100])
+        slots = [{sheet} for sheet in sheets]
+        fits = sorted(c for c in ENEMIES if _fits(slots, c, re))
+        result.setdefault(str(dungeon), {})["%03X" % room] = {"types": types, "fits": fits}
+    return result
+
+
+def pickDungeonSwaps(rnd, settings):
+    """Per dungeon {enemy: replacement}; every room of the dungeon with that enemy can show the replacement."""
+    if not settings.enemylocks or settings.enemies not in ('dungeons', 'both'):
+        return None
+    data = json.load(open(DATA_FILE))
+    pool = sorted(e for e in ENEMIES if settings.annoyingenemies != 'exclude' or e not in ANNOYING)
+    swaps = {}
+    for dungeon in sorted(data, key=int):
+        rooms = data[dungeon]
+        present = sorted({e for room in rooms.values() for e in room["types"]})
+        dungeon_swaps = {}
+        for e in present:
+            if ENEMIES[e][1] is None:
+                continue
+            candidates = [c for c in pool
+                          if c != e and c not in PROTECTED and ENEMIES[c][1] is not None
+                          and _tierAllowed(settings.enemydifficulty, ENEMIES[e][0], ENEMIES[c][0])
+                          and (c in WATER) == (e in WATER)
+                          and all(c in room["fits"] for room in rooms.values() if e in room["types"])]
+            if candidates:
+                dungeon_swaps[e] = rnd.choice(candidates)
+        swaps[int(dungeon)] = dungeon_swaps
+    return swaps
+
+
+def dungeonRequirements(r, swaps, dungeon):
+    """A copy of the logic requirements for one dungeon: swapped enemies need what both enemies need."""
+    if not swaps or not swaps.get(dungeon):
+        return r
+    import copy
+    from logic.requirements import AND
+    result = copy.copy(r)
+    result.enemy_requirements = dict(r.enemy_requirements)
+    for e, c in swaps[dungeon].items():
+        name, new_name = ENEMIES[e][1], ENEMIES[c][1]
+        result.enemy_requirements[name] = AND(result.enemy_requirements[name], r.enemy_requirements[new_name])
+    return result
+
+
+def writeSwaps(rom, swaps):
+    data = bytearray([SWAPS_MAGIC])
+    for dungeon, dungeon_swaps in sorted((swaps or {}).items()):
+        for e, c in sorted(dungeon_swaps.items()):
+            data += bytes([dungeon, e, c])
+    data.append(0xFF)
+    start = SWAPS_ADDR - 0x4000
+    assert SWAPS_ADDR + len(data) <= SWAPS_END, "too many enemy swaps"
+    assert all(b == 0 for b in rom.banks[SWAPS_BANK][start:start + len(data)])
+    rom.banks[SWAPS_BANK][start:start + len(data)] = data
+
+
+def readSwaps(rom):
+    bank = rom.banks[SWAPS_BANK]
+    n = SWAPS_ADDR - 0x4000
+    if bank[n] != SWAPS_MAGIC:
+        return None
+    n += 1
+    swaps = {}
+    while n < SWAPS_END - 0x4000 and bank[n] != 0xFF:
+        dungeon, e, c = bank[n:n + 3]
+        swaps.setdefault(dungeon, {})[e] = c
+        n += 3
+    return swaps
+
+
+def _name(e):
+    name = {0x99: "WATER_TEKTITE", 0x9F: "GOOMBA", 0xA0: "PEAHAT", 0x15: "ANTI_FAIRY"}.get(e, ENEMIES[e][1])
+    return name.replace("_", " ").title()
+
+
+def spoilerLines(rom):
+    swaps = readSwaps(rom)
+    if not swaps:
+        return []
+    lines = []
+    for dungeon, dungeon_swaps in sorted(swaps.items()):
+        if dungeon_swaps:
+            lines.append("Enemy swaps D%d: %s" % (dungeon, ", ".join(
+                "%s -> %s" % (_name(e), _name(c)) for e, c in sorted(dungeon_swaps.items()))))
+    return lines
+
+
+if __name__ == "__main__":
+    import sys
+    from romTables import ROMWithTables
+    json.dump(buildDungeonData(ROMWithTables(open(sys.argv[1], "rb"))), open(DATA_FILE, "w"), indent=1, sort_keys=True)

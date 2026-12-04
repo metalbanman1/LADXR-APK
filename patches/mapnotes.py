@@ -9,7 +9,7 @@ from assembler import ASM, Assembler
 
 NOTES_BANK = 0x37
 NOTES_ADDR = 0x6C00
-NOTES_END = 0x7F00  # $7F00+: the seashell sensor (patches/seashellsensor.py)
+NOTES_END = 0x7E00  # $7E00+: enemy swaps (patches/enemizer.py), $7F00+: the seashell sensor
 # Bank 0: free bytes after the rst 8 and rst $18 trampolines (patches/bank3e.py), up to the interrupt vectors.
 TRAMPOLINE_ADDR = 0x0027
 # Text id (unused phone text) that points at the note buffer in RAM.

@@ -810,6 +810,15 @@ var options =
   ]
  },
  {
+  "key": "enemylocks",
+  "category": "Enemizer",
+  "short_key": "|",
+  "label": "Enemy item locks",
+  "description": "Rooms that reward killing enemies can get enemies that need other items. The logic follows.",
+  "aesthetic": false,
+  "default": false
+ },
+ {
   "key": "evilshop",
   "category": "Special",
   "short_key": "v",

@@ -327,7 +327,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.enemies.changeBosses(rom, world_setup.boss_mapping)
     patches.enemies.changeMiniBosses(rom, world_setup.miniboss_mapping)
     if settings.enemies != "default":
-        patches.enemizer.randomizeEnemies(rom, rnd, settings)
+        patches.enemizer.randomizeEnemies(rom, rnd, settings, world_setup.enemy_swaps)
 
     if settings.seashellsensor:
         patches.seashellsensor.addSeashellSensor(rom, item_list)

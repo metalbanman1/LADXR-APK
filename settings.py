@@ -256,6 +256,8 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                 description='''[Similar] Enemies swap with ones of the same strength.'''),
             Setting('annoyingenemies', 'Enemizer', '^', 'Annoying enemies', options=[('include', '', 'Include'), ('exclude', 'x', 'Exclude')], default='include',
                 description='Like Like, Anti-Fairy, Pols Voice, Wizrobe, Bombites.'),
+            Setting('enemylocks', 'Enemizer', '|', 'Enemy item locks', default=False,
+                description='Rooms that reward killing enemies can get enemies that need other items. The logic follows.'),
             Setting('evilshop', 'Special', 'v', 'Evil shop', options=[('', '', 'Disabled'), ('enabled', 'e', 'Enabled')], default='',
                 description='Replaces the grandpa house with an evil shop, where you can sell heart pieces.'),
             Setting('bowwow', 'Special', 'g', 'Good boy mode', options=[('normal', '', 'Disabled'), ('always', 'a', 'Enabled'), ('swordless', 's', 'Enabled (swordless)')], default='normal',

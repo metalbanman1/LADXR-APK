@@ -28,6 +28,10 @@ class Logic:
         r = requirements_settings
         self.requirements_settings = requirements_settings
 
+        def _dr(dungeon):  # requirements for one dungeon (enemy item locks, patches/enemizer.py)
+            import patches.enemizer
+            return patches.enemizer.dungeonRequirements(r, getattr(world_setup, "enemy_swaps", None), dungeon)
+
         if configuration_options.overworld == "dungeondive":
             world = overworld.DungeonDiveOverworld(configuration_options, r)
         elif configuration_options.overworld == "random":
@@ -52,18 +56,18 @@ class Logic:
         elif configuration_options.overworld == "dungeonchain":
             dungeonChain.construct(configuration_options, world_setup=world_setup, world=world, requirements_settings=r)
         elif configuration_options.overworld != "random":
-            world.updateIndoorLocation("d1", dungeon1.Dungeon1(configuration_options, world_setup, r).entrance)
-            world.updateIndoorLocation("d2", dungeon2.Dungeon2(configuration_options, world_setup, r).entrance)
-            world.updateIndoorLocation("d3", dungeon3.Dungeon3(configuration_options, world_setup, r).entrance)
-            world.updateIndoorLocation("d4", dungeon4.Dungeon4(configuration_options, world_setup, r).entrance)
-            world.updateIndoorLocation("d5", dungeon5.Dungeon5(configuration_options, world_setup, r).entrance)
-            world.updateIndoorLocation("d6", dungeon6.Dungeon6(configuration_options, world_setup, r).entrance)
-            world.updateIndoorLocation("d7", dungeon7.Dungeon7(configuration_options, world_setup, r).entrance)
+            world.updateIndoorLocation("d1", dungeon1.Dungeon1(configuration_options, world_setup, _dr(1)).entrance)
+            world.updateIndoorLocation("d2", dungeon2.Dungeon2(configuration_options, world_setup, _dr(2)).entrance)
+            world.updateIndoorLocation("d3", dungeon3.Dungeon3(configuration_options, world_setup, _dr(3)).entrance)
+            world.updateIndoorLocation("d4", dungeon4.Dungeon4(configuration_options, world_setup, _dr(4)).entrance)
+            world.updateIndoorLocation("d5", dungeon5.Dungeon5(configuration_options, world_setup, _dr(5)).entrance)
+            world.updateIndoorLocation("d6", dungeon6.Dungeon6(configuration_options, world_setup, _dr(6)).entrance)
+            world.updateIndoorLocation("d7", dungeon7.Dungeon7(configuration_options, world_setup, _dr(7)).entrance)
             if configuration_options.overworld != "alttp":
-                world.updateIndoorLocation("d8", dungeon8.Dungeon8(configuration_options, world_setup, r).entrance)
-                world.updateIndoorLocation("d0", dungeonColor.DungeonColor(configuration_options, world_setup, r).entrance)
+                world.updateIndoorLocation("d8", dungeon8.Dungeon8(configuration_options, world_setup, _dr(8)).entrance)
+                world.updateIndoorLocation("d0", dungeonColor.DungeonColor(configuration_options, world_setup, _dr(0)).entrance)
             else:
-                world.updateIndoorLocation("d8", dungeon8.Dungeon8(configuration_options, world_setup, r, back_entrance_heartpiece=0x0E0).entrance)
+                world.updateIndoorLocation("d8", dungeon8.Dungeon8(configuration_options, world_setup, _dr(8), back_entrance_heartpiece=0x0E0).entrance)
 
         if configuration_options.overworld in {"alttp"}:
             world_setup.entrance_mapping = {}
