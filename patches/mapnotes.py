@@ -21,19 +21,22 @@ CODEPOINT_MAP_BANK, CODEPOINT_MAP_ADDR = 0x1C, 0x4641
 
 LINE_LENGTH = 15
 ARROWS = "\xf0\xf1\xf2\xf3"  # up, down, left, right in the dialog font
+ICONS = "\xdb\xdc\xdd\xde\xda\xed"  # cross, skull, Link, Marin, foot, letter
+SYMBOLS = "-.,?!:^()&"
 # Characters of the editor. Index = tile id in VRAM bank 1 ($9000 + index * 16); index 0 is the space.
-CHARSET = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" + ARROWS + "-.,?!:^()&"
+CHARSET = " abcdefghijklmnopqrstuvwxyz0123456789" + ARROWS + SYMBOLS + ICONS
 
 KEY_ROWS = [
-    (4, "ABCDEFGHIJ"),
-    (6, "KLMNOPQRST"),
-    (8, "UVWXYZ" + ARROWS),
+    (4, "abcdefghij"),
+    (6, "klmnopqrst"),
+    (8, "uvwxyz" + ARROWS),
     (10, "0123456789"),
-    (12, "-.,?!:^()&"),
+    (12, SYMBOLS),
+    (14, ICONS),
 ]
-STAMPS = [(14, ["TO", "FROM", "CAVE", "SHOP"]), (15, ["KEY", "ITEM", "WARP", "DONE"])]
-ACTIONS = [(16, [("SPACE", 1, 1), ("DEL", 7, 2), ("LINE", 11, 3), ("OK", 17, 4)])]
-HINTS = [(17, "START:OK SEL:CANCEL")]
+STAMPS = []
+ACTIONS = [(16, [("space", 1, 1), ("del", 7, 2), ("line", 11, 3), ("ok", 17, 4)])]
+HINTS = [(17, "start:ok sel:cancel")]
 TEXT_ROWS = (1, 2)
 TEXT_COL = 2
 

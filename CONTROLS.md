@@ -45,8 +45,8 @@ On the map screen (Select in the game):
 * **Select** writes or changes the note of the cell under the cursor. **B** closes the map
   (Select no longer does).
 
-In the editor: pick letters, arrows, symbols or a word (TO, FROM, CAVE, SHOP, KEY, ITEM, WARP,
-DONE) with the d-pad and press **A**. **B** deletes, LINE jumps to the second line, **Start**
+In the editor: pick a lowercase letter, digit, arrow, symbol or icon (cross, skull, Link, Marin,
+foot, letter) with the d-pad and press **A**. **B** deletes, LINE jumps to the second line, **Start**
 (or OK) saves, **Select** cancels. A note is 2 lines of 15 characters; an empty note removes it.
 
 Notes are saved per save file in cartridge RAM (bank 1-3, one per slot), right away without

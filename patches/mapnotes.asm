@@ -4,7 +4,7 @@
 ;  - when the cursor rests on a cell with a note, the note is shown in a text box; a direction or Select closes it
 ;  - Select opens the editor for the cell under the cursor (B still closes the map)
 ;  - cells with a note get a small dot (up to 32 dots)
-; The editor is a screen of its own: a keyboard, some stamps (words), Space/Del/Line/OK.
+; The editor is a screen of its own: a keyboard (lowercase, digits, arrows, symbols, icons), Space/Del/Line/OK.
 ; A types, B deletes, Start saves, Select cancels. Afterwards the map screen is loaded again.
 ;
 ; Notes are kept in cartridge RAM, one bank per save slot (slot n: bank n + 1), next to the item button
