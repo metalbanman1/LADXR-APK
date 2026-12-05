@@ -26,6 +26,7 @@ import patches.enemizer
 import patches.enemystats
 import patches.tunicswap
 import patches.instanttext
+import patches.mapbar
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -228,6 +229,8 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         patches.hardMode.oneHitKO(rom)
     if patches.weapons.superWeaponItems(settings):
         patches.weapons.patchSuperWeapons(rom, patches.weapons.superWeaponItems(settings))
+    if settings.checksonmap:
+        patches.mapbar.addMapBar(rom, logic)
     if settings.textmode == 'instant':
         patches.aesthetics.fastText(rom)
         patches.instanttext.instantText(rom)

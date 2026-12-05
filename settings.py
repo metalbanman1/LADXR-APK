@@ -290,6 +290,8 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
 [No hints]
 [Audio cues] Plays a sound on correct movements.
 [Hints] Partial path on a sign, or the full path from an owl statue or library book + magnifying glass.'''),
+            Setting('checksonmap', 'Special', '.', 'Checks on map', default=False,
+                description='The map shows how many checks are left in the area under the cursor.'),
             Setting('signmaze', 'Special', '=', 'Random signpost maze', default=False,
                 description='The signpost maze on the way to Mamu (south of Animal Village) uses its 14 signs in a new order. Every sign still points at the next one.'),
             Setting('eggpath', 'Special', '$', 'Random egg path', default=False,
