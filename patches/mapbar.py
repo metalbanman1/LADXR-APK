@@ -26,6 +26,7 @@ FONT_BANK, FONT_ADDR = 0x0F, 0x5000
 CODEPOINT_MAP_BANK, CODEPOINT_MAP_ADDR = 0x1C, 0x4641
 
 WIDTH = 20
+COLUMN_DUNGEONS = [1, 2, 3, 4, 5, 6, 7, 8, 0]  # the column on the right of the map: checks left per dungeon
 TRAMPOLINE_ADDR = 0x00CC
 # Sprite tiles $F2/$F3 in VRAM bank 1 (8x16 sprites): a small diamond in the top tile, the bottom tile empty
 MARKER_TILE = [0x00, 0x00, 0x18, 0x18, 0x3C, 0x24, 0x7E, 0x42, 0x7E, 0x42, 0x3C, 0x24, 0x18, 0x18, 0x00, 0x00] + [0] * 16
@@ -200,10 +201,14 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     group_names = [_name(rom, i) for i in groups]
 
     checks = [[] for _ in groups]
+    dungeon_checks = {n: [] for n in COLUMN_DUNGEONS}
     for item, cell in checkCells(logic).items():
         flag = checkFlag(item.nameId)
         if flag is not None:
             checks[group_of_cell[cell]].append(flag)
+            dungeon = item.location.dungeon if item.location is not None else None
+            if dungeon in dungeon_checks:
+                dungeon_checks[dungeon].append(flag)
 
     # Glyphs: tile 0 is the space
     line2_texts = [" checks left", " check left"]
@@ -214,7 +219,7 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     # Work in dialog codepoints: the font has ' at ^ and the arrows at $F0-$F3
     def codepoints(text):
         return "".join({"'": "^", "<": "\xf2", ">": "\xf3"}.get(c, c) for c in text)
-    used = set(codepoints("".join(group_names + line2_texts + warp_names)) + "0123456789")
+    used = set(codepoints("".join(group_names + line2_texts + warp_names)) + "0123456789:")
     if notes:
         import patches.mapnotes
         used |= set(patches.mapnotes.CHARSET)
@@ -253,11 +258,22 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
         body += [cell, address & 0xFF, address >> 8, mask, category, map_nr, room, x, y, tile, z, n]
     data.append("WarpTable:\n" + _db(body + [0xFF]))
     data.append("MarkerTile:\n" + _db(MARKER_TILE))
+    data.append("ColumnLists:\n" + "\n".join("    dw   Dungeon%d" % n for n in COLUMN_DUNGEONS))
+    data.append("ColumnDigits:\n" + _db(COLUMN_DUNGEONS))
+    for n in COLUMN_DUNGEONS:
+        body = [len(dungeon_checks[n])]
+        for address, mask, alternate in dungeon_checks[n]:
+            body += [address & 0xFF, address >> 8, mask, alternate - 0xD800 if alternate else 0]
+        data.append("Dungeon%d:\n" % n + _db(body))
     data.append("CodepointToTile:\n" + _db(tile_of.get(chr(n), 0) for n in range(256)))
     constants = "".join("%s := %d\n" % item for item in [
         ("TEXT_CHECKS_LEN", len(line2_texts[0])), ("TEXT_CHECK_LEN", len(line2_texts[1])),
         ("DIGIT0", tile_of["0"]), ("GLYPH_BYTES", len(glyphs)), ("BAR_ATTR", BAR_ATTR), ("WIDTH", WIDTH),
-        ("CHECKS_ON", 1 if show_checks else 0), ("WARP_COUNT", max(1, len(destinations))), ("NOTES_ON", 1 if notes else 0), ("NOTE_LINE", 15)])
+        ("CHECKS_ON", 1 if show_checks else 0), ("WARP_COUNT", max(1, len(destinations))), ("NOTES_ON", 1 if notes else 0), ("NOTE_LINE", 15),
+        ("COLUMN_ON", 1 if show_checks else 0), ("COLUMN_X", 18), ("COLUMN_TOP", 4), ("COLUMN_COUNT", len(COLUMN_DUNGEONS)),
+        ("COLON", tile_of[":"]), ("SCROLL_X", 16 if show_checks else 0), ("SHIFT_X", 0x100 - 16 if show_checks else 0),
+        ("SHIFT_X_UNDO", 16 if show_checks else 0), ("BAR_ROW1", 0x9BE0 + (2 if show_checks else 0)),
+        ("BAR_ROW2", 0x9800 + (2 if show_checks else 0))])
 
     asm = Assembler()
     asm.process(constants + CODE + "\n".join(data) + "\n", base_address=ADDR, bank=BANK)
@@ -326,6 +342,9 @@ wWarpMenu2      := $DEEF
 wWarpSel        := $DEF0    ; selected warp, $FF: not yet
 hPressedMask    := $FFCB
 hBaseScrollY    := $FF97
+hBaseScrollX    := $FF96
+wColumnDirty    := $DEF1
+wDialogState    := $C19F
 hJoypad         := $FFCC
 hFrameCounter   := $FFE7
 hLinkPositionX  := $FF98
@@ -377,13 +396,15 @@ SongHook:
 ; Carry: we warp, the map handler stops here.
 MapBarStart:
     xor  a
-    ldh  [hBaseScrollY], a  ; the end of the frame moves the map down again (not in the note editor)
+    ldh  [hBaseScrollY], a
+    ldh  [hBaseScrollX], a  ; the end of the frame moves the map down again (not in the note editor)
     ld   a, [wBarShifted]
     and  a
     jr   z, .notShifted
     xor  a
     ld   [wBarShifted], a
     ld   b, $F8
+    ld   d, SHIFT_X_UNDO
     call ShiftSprites
 .notShifted:
     call InWarpMenu
@@ -614,6 +635,7 @@ MapBarEnd:
     jr   z, .open
     xor  a                  ; the map closes
     ldh  [hBaseScrollY], a
+    ldh  [hBaseScrollX], a
     ld   [wWarpMenu], a
     ret
 .open:
@@ -632,15 +654,18 @@ MapBarEnd:
 .noWarpMenu:
     ld   a, $F8
     ldh  [hBaseScrollY], a
+    ld   a, SCROLL_X
+    ldh  [hBaseScrollX], a
     ld   a, $01
     ld   [wBarShifted], a
     ld   b, $08
+    ld   d, SHIFT_X
     call ShiftSprites
 
     ; The bar is set up when row 0 has our attributes (after the map is loaded, it does not)
     ld   a, $01
     ldh  [rVBK], a
-    ld   hl, $9800
+    ld   hl, BAR_ROW2
     call WaitVRAM
     ld   a, [hl]
     cp   BAR_ATTR
@@ -653,15 +678,36 @@ MapBarEnd:
     ld   de, $8F20
     ld   bc, 32
     call CopyVRAM
-    ld   hl, $9800
+    ld   hl, BAR_ROW2
     call FillAttrs
-    ld   hl, $9BE0
+    ld   hl, BAR_ROW1
     call FillAttrs
     ld   a, $FF
     ld   [wBarCell], a
+    ld   a, $01
+    ld   [wColumnDirty], a
 .ready:
     xor  a
     ldh  [rVBK], a
+
+    ; The column on the right: drawn again after a text box (it draws over it)
+    ld   a, COLUMN_ON
+    and  a
+    jr   z, .noColumn
+    ld   a, [wDialogState]
+    and  a
+    jr   z, .noTextBox
+    ld   a, $01
+    ld   [wColumnDirty], a
+    jr   .noColumn
+.noTextBox:
+    ld   a, [wColumnDirty]
+    and  a
+    jr   z, .noColumn
+    xor  a
+    ld   [wColumnDirty], a
+    call DrawColumn
+.noColumn:
 
     ld   a, [wCursor]
     ld   hl, wBarCell
@@ -686,7 +732,7 @@ MapBarEnd:
     add  hl, hl             ; * 20
     ld   de, WarpNames
     add  hl, de
-    ld   de, $9BE0
+    ld   de, BAR_ROW1
     ld   bc, WIDTH
     call CopyVRAM
     ld   hl, wBarLine
@@ -697,7 +743,7 @@ MapBarEnd:
     dec  b
     jr   nz, .clearWarp
     ld   hl, wBarLine
-    ld   de, $9800
+    ld   de, BAR_ROW2
     ld   bc, WIDTH
     jp   CopyVRAM
 
@@ -726,7 +772,7 @@ MapBarEnd:
     push hl
     call NoteLine
     ld   hl, wBarLine
-    ld   de, $9BE0
+    ld   de, BAR_ROW1
     ld   bc, WIDTH
     call CopyVRAM
     pop  hl
@@ -736,7 +782,7 @@ MapBarEnd:
     xor  a
     ld   [$4000], a
     ld   hl, wBarLine
-    ld   de, $9800
+    ld   de, BAR_ROW2
     ld   bc, WIDTH
     jp   CopyVRAM
 
@@ -760,7 +806,7 @@ MapBarEnd:
     add  hl, hl             ; * 20
     ld   de, GroupNames
     add  hl, de
-    ld   de, $9BE0
+    ld   de, BAR_ROW1
     ld   bc, WIDTH
     call CopyVRAM
 
@@ -777,41 +823,9 @@ MapBarEnd:
     ldi  a, [hl]
     ld   h, [hl]
     ld   l, a
-    ld   b, [hl]            ; checks in the area
-    inc  hl
-    ld   c, $00             ; left
-    ld   a, b
+    call CountList
     and  a
     jr   z, .empty
-.count:
-    ldi  a, [hl]
-    ld   e, a
-    ldi  a, [hl]
-    ld   d, a               ; de: flag address
-    ld   a, [de]
-    and  [hl]               ; mask
-    jr   nz, .isDone
-    inc  hl                 ; alternate address
-    ld   a, [hl]
-    and  a
-    jr   z, .notDone
-    push hl
-    ld   e, a
-    ld   d, $D8
-    dec  hl
-    ld   a, [de]
-    and  [hl]
-    pop  hl
-    jr   nz, .next
-.notDone:
-    inc  c
-    jr   .next
-.isDone:
-    inc  hl
-.next:
-    inc  hl
-    dec  b
-    jr   nz, .count
     call BuildCountLine
     jr   .write
 .empty:
@@ -824,7 +838,7 @@ MapBarEnd:
     jr   nz, .clear
 .write:
     ld   hl, wBarLine
-    ld   de, $9800
+    ld   de, BAR_ROW2
     ld   bc, WIDTH
     jp   CopyVRAM
 
@@ -938,6 +952,149 @@ NoteLine:
     jr   nz, .copy
     ret
 
+; hl: a list of checks (count, then address, mask, alternate) -> a: checks in it, c: checks left
+CountList:
+    ld   b, [hl]
+    inc  hl
+    ld   c, $00
+    ld   a, b
+    and  a
+    ret  z
+    push bc
+.count:
+    ldi  a, [hl]
+    ld   e, a
+    ldi  a, [hl]
+    ld   d, a               ; de: flag address
+    ld   a, [de]
+    and  [hl]               ; mask
+    jr   nz, .isDone
+    inc  hl                 ; alternate address
+    ld   a, [hl]
+    and  a
+    jr   z, .notDone
+    push hl
+    ld   e, a
+    ld   d, $D8
+    dec  hl
+    ld   a, [de]
+    and  [hl]
+    pop  hl
+    jr   nz, .next
+.notDone:
+    inc  c
+    jr   .next
+.isDone:
+    inc  hl
+.next:
+    inc  hl
+    dec  b
+    jr   nz, .count
+    pop  af                 ; a: the count (b pushed), c: left
+    ret
+
+; The column on the right: checks left in each dungeon, "1:3"
+DrawColumn:
+    ld   a, $01
+    ldh  [rVBK], a
+    ld   e, BAR_ATTR
+    call FillColumn
+    xor  a
+    ldh  [rVBK], a
+    ld   e, $00
+    call FillColumn
+    ld   b, $00             ; dungeon index
+.dungeon:
+    push bc
+    ld   l, b
+    ld   h, $00
+    add  hl, hl
+    ld   de, ColumnLists
+    add  hl, de
+    ldi  a, [hl]
+    ld   h, [hl]
+    ld   l, a
+    call CountList          ; c: left
+    pop  de                 ; d: dungeon index
+    push de
+    ld   hl, wBarLine
+    ld   e, d
+    ld   d, $00
+    push hl
+    ld   hl, ColumnDigits
+    add  hl, de
+    ld   a, [hl]
+    pop  hl
+    add  a, DIGIT0
+    ldi  [hl], a
+    ld   a, COLON
+    ldi  [hl], a
+    ld   a, c
+    cp   10
+    jr   c, .units
+    ld   b, DIGIT0
+.tens:
+    inc  b
+    sub  10
+    cp   10
+    jr   nc, .tens
+    ld   [hl], b
+    inc  hl
+.units:
+    add  a, DIGIT0
+    ldi  [hl], a
+    xor  a
+    ld   [hl], a            ; 4th tile (blank when 1 digit)
+    ; to row COLUMN_TOP + index
+    pop  bc
+    push bc
+    ld   a, b
+    add  a, COLUMN_TOP
+    ld   l, a
+    ld   h, $00
+    add  hl, hl
+    add  hl, hl
+    add  hl, hl
+    add  hl, hl
+    add  hl, hl
+    ld   de, $9800 + COLUMN_X
+    add  hl, de
+    ld   d, h
+    ld   e, l
+    ld   hl, wBarLine
+    ld   bc, 4
+    call CopyVRAM
+    pop  bc
+    inc  b
+    ld   a, b
+    cp   COLUMN_COUNT
+    jr   nz, .dungeon
+    ret
+
+; e to the 4 columns of rows 1-16 (current VRAM bank)
+FillColumn:
+    ld   hl, $9800 + 32 + COLUMN_X
+    ld   c, 16
+.row:
+    ld   b, 4
+.tile:
+    ldh  a, [rSTAT]
+    and  $02
+    jr   nz, .tile
+    ld   [hl], e
+    inc  hl
+    dec  b
+    jr   nz, .tile
+    ld   a, l
+    add  a, 32 - 4
+    ld   l, a
+    jr   nc, .noCarry
+    inc  h
+.noCarry:
+    dec  c
+    jr   nz, .row
+    ret
+
 ; c: checks left -> wBarLine: "N checks left", centered
 BuildCountLine:
     ld   hl, wBarLine
@@ -1005,7 +1162,7 @@ BuildCountLine:
     jr   nz, .copy
     ret
 
-; b: $08 down, $F8 up. Sprites at Y 0 are hidden and stay so.
+; b: added to Y ($08 down, $F8 up), d: added to X. Sprites at Y 0 are hidden and stay so.
 ShiftSprites:
     ld   hl, $C000
     ld   c, 40
@@ -1015,6 +1172,11 @@ ShiftSprites:
     jr   z, .next
     add  a, b
     ld   [hl], a
+    inc  hl
+    ld   a, [hl]
+    add  a, d
+    ld   [hl], a
+    dec  hl
 .next:
     ld   a, l
     add  a, 4
