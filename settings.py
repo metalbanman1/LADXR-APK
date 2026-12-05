@@ -124,8 +124,14 @@ Spoiler logs can not be generated for ROMs generated with race mode enabled, and
 # [JSON] Creates a .json file with a little more information and meant for a computer to read.""")
             Setting('heartpiece', 'Items', 'h', 'Randomize heart pieces', default=True,
                 description='Includes heart pieces in the item pool'),
+            Setting('startitem1', 'Items', '[', 'Starting item 1', options=[('', '', 'None'), ('SWORD', 's', 'Sword'), ('SHIELD', 'h', 'Shield'), ('POWER_BRACELET', 'p', 'Power Bracelet'), ('FEATHER', 'f', "Roc's Feather"), ('PEGASUS_BOOTS', 'b', 'Pegasus Boots'), ('BOMB', 'o', 'Bombs'), ('BOW', 'w', 'Bow'), ('HOOKSHOT', 'k', 'Hookshot'), ('MAGIC_ROD', 'r', 'Magic Rod'), ('BOOMERANG', 'g', 'Boomerang'), ('SHOVEL', 'v', 'Shovel'), ('MAGIC_POWDER', 'm', 'Magic Powder'), ('FLIPPERS', 'l', 'Flippers'), ('OCARINA', 'c', 'Ocarina')], default='',
+                description="Start with this item. It's taken out of the item pool, and the logic counts it."),
+            Setting('startitem2', 'Items', ']', 'Starting item 2', options=[('', '', 'None'), ('SWORD', 's', 'Sword'), ('SHIELD', 'h', 'Shield'), ('POWER_BRACELET', 'p', 'Power Bracelet'), ('FEATHER', 'f', "Roc's Feather"), ('PEGASUS_BOOTS', 'b', 'Pegasus Boots'), ('BOMB', 'o', 'Bombs'), ('BOW', 'w', 'Bow'), ('HOOKSHOT', 'k', 'Hookshot'), ('MAGIC_ROD', 'r', 'Magic Rod'), ('BOOMERANG', 'g', 'Boomerang'), ('SHOVEL', 'v', 'Shovel'), ('MAGIC_POWDER', 'm', 'Magic Powder'), ('FLIPPERS', 'l', 'Flippers'), ('OCARINA', 'c', 'Ocarina')], default='',
+                description="Start with this item. It's taken out of the item pool, and the logic counts it."),
             Setting('seashells', 'Items', 's', 'Randomize hidden seashells', default=True,
                 description='Randomizes the secret sea shells hiding in the ground/trees/mansion. (Chests are always randomized.)'),
+            Setting('seashellsensor', 'Items', '~', 'Seashell sensor', default=False,
+                description='A sound plays when you enter a screen with a seashell spot you have not found yet.'),
             Setting('heartcontainers', 'Items', 'H', 'Randomize heart containers', default=True,
                 description='Includes boss heart container drops in the item pool'),
             Setting('instruments', 'Items', 'I', 'Randomize instruments', default=False,
@@ -199,8 +205,6 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                 description='Randomizes the dungeon bosses that each dungeon has.'),
             Setting('miniboss', 'Gameplay', 'b', 'Miniboss shuffle', options=[('default', '', 'Normal'), ('shuffle', 's', 'Shuffle'), ('random', 'r', 'Randomize')], default='default',
                 description='Randomizes the dungeon minibosses that each dungeon has.'),
-            Setting('enemies', 'Gameplay', 'e', 'Enemizer', options=[('default', '', 'None'), ('overworld', 'o', 'Overworld')], default='default',
-                description='Randomizes which enemies are placed.'),
             Setting('goal', 'Gameplay', 'G', 'Goal', options=[('vanilla', 'v', 'Vanilla'), ('instruments', 'i', 'X instruments'), ('specific', 's', 'X specific instruments'),
                                                          ('open', 'O', 'Egg already open'),
                                                          ('open-4', '<', 'Random short game (0-4)'), ('5-8', '>', 'Random long game (5-8)'),
@@ -250,6 +254,21 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
 [Always] You can always steal from the shop.
 [Never] You can never steal from the shop.
 [GGS] Glitches get stitches, do not try to rob the shopkeeper by S&Q..."""),
+            Setting('enemies', 'Enemizer', 'e', 'Enemizer', options=[('default', '', 'Off'), ('overworld', 'o', 'Overworld'), ('dungeons', 'd', 'Dungeons'), ('both', 'b', 'Both')], default='default',
+                description='Randomizes which enemies are placed.'),
+            Setting('enemydifficulty', 'Enemizer', '@', 'Enemy difficulty', options=[('similar', '', 'Similar'), ('easier', 'e', 'Easier'), ('harder', 'h', 'Harder'), ('random', 'r', 'Random'), ('ramp', 'p', 'Ramp')], default='similar',
+                description='''[Similar] Enemies swap with ones of the same strength.
+[Ramp] Weak enemies early, strong ones late.'''),
+            Setting('annoyingenemies', 'Enemizer', '^', 'Annoying enemies', options=[('include', '', 'Include'), ('exclude', 'x', 'Exclude')], default='include',
+                description='Like Like, Anti-Fairy, Pols Voice, Wizrobe, Bombites.'),
+            Setting('enemylocks', 'Enemizer', '|', 'Enemy item locks', default=False,
+                description='Rooms that reward killing enemies can get enemies that need other items. The logic follows.'),
+            Setting('enemyhealth', 'Enemizer', '_', 'Enemy health', options=[('normal', '', 'Normal'), ('easier', 'e', 'Easier'), ('harder', 'h', 'Harder'), ('random', 'r', 'Random'), ('ramp', 'p', 'Ramp')], default='normal',
+                description='''[Easier] 50-100%. [Harder] 100-300%. [Random] 50-300%.
+[Ramp] Normal at the start, up to 3x with 8 instruments.'''),
+            Setting('enemydamage', 'Enemizer', '-', 'Enemy damage', options=[('normal', '', 'Normal'), ('easier', 'e', 'Easier'), ('harder', 'h', 'Harder'), ('random', 'r', 'Random'), ('ramp', 'p', 'Ramp')], default='normal',
+                description='''[Easier] 50-100%. [Harder] 100-300%. [Random] 50-300%.
+[Ramp] Normal at the start, up to 3x with 8 instruments.'''),
             Setting('evilshop', 'Special', 'v', 'Evil shop', options=[('', '', 'Disabled'), ('enabled', 'e', 'Enabled')], default='',
                 description='Replaces the grandpa house with an evil shop, where you can sell heart pieces.'),
             Setting('bowwow', 'Special', 'g', 'Good boy mode', options=[('normal', '', 'Disabled'), ('always', 'a', 'Enabled'), ('swordless', 's', 'Enabled (swordless)')], default='normal',
@@ -266,14 +285,31 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                     ('6', '6', '6 Dungeons'), ('7', '7', '7 Dungeons'), ('8', '8', '8 Dungeons')], default='5',
                 description="""Amount of dungeons in the dungeon chain.""",
                 visible_if=["overworld", "dungeonchain"]),
+            Setting('lostwoods', 'Special', '+', 'Lost Woods', options=[('', '', 'Off'), ('nohint', 'x', 'No hints'), ('audio', 'n', 'Audio cues'), ('hints', 'h', 'Hints')], default='',
+                description='''Locks the main Mysterious Woods entrance behind a Lost Woods maze and a bush clearing.
+[No hints]
+[Audio cues] Plays a sound on correct movements.
+[Hints] Partial path on a sign, or the full path from an owl statue or library book + magnifying glass.'''),
+            Setting('signmaze', 'Special', '=', 'Random signpost maze', default=False,
+                description='The signpost maze on the way to Mamu (south of Animal Village) uses its 14 signs in a new order. Every sign still points at the next one.'),
+            Setting('eggpath', 'Special', '$', 'Random egg path', default=False,
+                description='The 4 routes through the Wind Fish\'s Egg get random directions and 4 to 16 steps. The book in the library (read it with the magnifying lens) shows the route like normal.'),
+            Setting('hints', 'Special', '*', 'Hints', options=[('off', 'o', 'Off'), ('vague', 'v', 'Vague'), ('', '', 'Specific'), ('hero', 'h', 'Hero'), ('mixed', 'm', 'Mixed')], default='',
+                description='''What owl statues and library books tell you.
+[Off] No hints.
+[Vague] Riddles; the item could be one of a few.
+[Specific] Which item is where.
+[Hero] Way of the hero and foolish areas.
+[Mixed] A random mix of the above.'''),
             Setting('owlstatues', 'Special', 'o', 'Owl statues', options=[('', '', 'Never'), ('dungeon', 'D', 'In dungeons'), ('overworld', 'O', 'On the overworld'), ('both', 'B', 'Dungeons and Overworld')], default='',
-                description='Replaces the hints from owl statues with additional randomized items.'),
+                description='Owl statues hold extra randomized items. Their hint shows after you take the item.'),
             Setting('keyholesanity', 'Special', 'K', 'Keyhole sanity', default=False,
                 description='Makes the overworld keyholes give rewards and turns opening dungeons into findable items.'),
-            Setting('shopsanity', 'Special', 'N', 'Shopsanity', options=[('', '', 'Disabled'), ('basic', 'b', 'Basic'), ('important', 'i', 'Important')], default='',
+            Setting('shopsanity', 'Special', 'N', 'Shopsanity', options=[('', '', 'Disabled'), ('basic', 'b', 'Basic'), ('mixed', 'm', 'Mixed'), ('important', 'i', 'Important')], default='',
                 description='''
 Turns all the phone booths into extra shops, and lowers the prices, and allows buying the two shop items independent of each other.
 [Basic] Just extra shops.
+[Mixed] Each shop item has a 25% chance to be an important item; the others can be anything.
 [Important] Shops are guaranteed to have important items.
                 '''),
             Setting('superweapons', 'Special', 'q', 'Enable super weapons', default=False,
@@ -293,6 +329,11 @@ Tapping Select still opens the map; on the pause screen a Select tap toggles the
                 aesthetic=True),
             Setting('quicklift', 'User options', 'y', 'Quick lift', default=False,
                 description='Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet. A or B throws it.',
+                aesthetic=True),
+            Setting('mapnotes', 'User options', '!', 'Map notes', default=True,
+                description='''Write notes on the overworld map, e.g. to keep track of where entrances lead (Game Boy Color only).
+Rest the map cursor on a cell to see its note; Select writes or changes it (B closes the map).
+In the editor: A types, B deletes, Start saves, Select cancels. Notes are kept per save file.''',
                 aesthetic=True),
             Setting('quickrestock', 'User options', 'z', 'Quick restock', default=False,
                 description='Using an empty item buys one with rupees: an arrow for 1 rupee, a bomb or magic powder for 5 rupees.',

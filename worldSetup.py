@@ -50,6 +50,8 @@ class WorldSetup:
         self.inside_to_outside = True
         self.keep_two_way = True
         self.one_on_one = True
+        self.lostwoods_hint = None  # (source, owl text id), see patches.lostwoods.pickHint
+        self.enemy_swaps = None  # {dungeon: {enemy: replacement}}, see patches.enemizer.pickDungeonSwaps
 
     def getEntrancePool(self, settings, connectorsOnly=False):
         entrances = []
@@ -268,6 +270,12 @@ class WorldSetup:
             self._buildDungeonChain(settings, rnd)
 
         self.multichest = rnd.choices(MULTI_CHEST_OPTIONS, MULTI_CHEST_WEIGHTS)[0]
+        if settings.enemylocks and settings.overworld == "normal":
+            import patches.enemizer
+            self.enemy_swaps = patches.enemizer.pickDungeonSwaps(rnd, settings)
+        if settings.lostwoods and settings.overworld in ("normal", "nodungeons"):
+            import patches.lostwoods
+            self.lostwoods_hint = patches.lostwoods.pickHint(rnd, settings)
 
         self.inside_to_outside = settings.entranceshuffle not in {"wild", "insane", "madness"}
         self.keep_two_way = settings.entranceshuffle not in {"chaos", "insane", "madness"}
@@ -304,4 +312,8 @@ class WorldSetup:
         self.boss_mapping = patches.enemies.readBossMapping(rom)
         self.miniboss_mapping = patches.enemies.readMiniBossMapping(rom)
         self.goal = 8 # Better then nothing
+        import patches.lostwoods
+        self.lostwoods_hint = patches.lostwoods.readHint(rom)
+        import patches.enemizer
+        self.enemy_swaps = patches.enemizer.readSwaps(rom)
         self.dungeon_chain = [0, 1, 2, 3, 4, 5, 6, 7, 8]  # TODO Actually read this from rom

@@ -95,6 +95,178 @@ var options =
   "default": true
  },
  {
+  "key": "startitem1",
+  "category": "Items",
+  "short_key": "[",
+  "label": "Starting item 1",
+  "description": "Start with this item. It's taken out of the item pool, and the logic counts it.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "None"
+   },
+   {
+    "key": "SWORD",
+    "short": "s",
+    "label": "Sword"
+   },
+   {
+    "key": "SHIELD",
+    "short": "h",
+    "label": "Shield"
+   },
+   {
+    "key": "POWER_BRACELET",
+    "short": "p",
+    "label": "Power Bracelet"
+   },
+   {
+    "key": "FEATHER",
+    "short": "f",
+    "label": "Roc's Feather"
+   },
+   {
+    "key": "PEGASUS_BOOTS",
+    "short": "b",
+    "label": "Pegasus Boots"
+   },
+   {
+    "key": "BOMB",
+    "short": "o",
+    "label": "Bombs"
+   },
+   {
+    "key": "BOW",
+    "short": "w",
+    "label": "Bow"
+   },
+   {
+    "key": "HOOKSHOT",
+    "short": "k",
+    "label": "Hookshot"
+   },
+   {
+    "key": "MAGIC_ROD",
+    "short": "r",
+    "label": "Magic Rod"
+   },
+   {
+    "key": "BOOMERANG",
+    "short": "g",
+    "label": "Boomerang"
+   },
+   {
+    "key": "SHOVEL",
+    "short": "v",
+    "label": "Shovel"
+   },
+   {
+    "key": "MAGIC_POWDER",
+    "short": "m",
+    "label": "Magic Powder"
+   },
+   {
+    "key": "FLIPPERS",
+    "short": "l",
+    "label": "Flippers"
+   },
+   {
+    "key": "OCARINA",
+    "short": "c",
+    "label": "Ocarina"
+   }
+  ]
+ },
+ {
+  "key": "startitem2",
+  "category": "Items",
+  "short_key": "]",
+  "label": "Starting item 2",
+  "description": "Start with this item. It's taken out of the item pool, and the logic counts it.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "None"
+   },
+   {
+    "key": "SWORD",
+    "short": "s",
+    "label": "Sword"
+   },
+   {
+    "key": "SHIELD",
+    "short": "h",
+    "label": "Shield"
+   },
+   {
+    "key": "POWER_BRACELET",
+    "short": "p",
+    "label": "Power Bracelet"
+   },
+   {
+    "key": "FEATHER",
+    "short": "f",
+    "label": "Roc's Feather"
+   },
+   {
+    "key": "PEGASUS_BOOTS",
+    "short": "b",
+    "label": "Pegasus Boots"
+   },
+   {
+    "key": "BOMB",
+    "short": "o",
+    "label": "Bombs"
+   },
+   {
+    "key": "BOW",
+    "short": "w",
+    "label": "Bow"
+   },
+   {
+    "key": "HOOKSHOT",
+    "short": "k",
+    "label": "Hookshot"
+   },
+   {
+    "key": "MAGIC_ROD",
+    "short": "r",
+    "label": "Magic Rod"
+   },
+   {
+    "key": "BOOMERANG",
+    "short": "g",
+    "label": "Boomerang"
+   },
+   {
+    "key": "SHOVEL",
+    "short": "v",
+    "label": "Shovel"
+   },
+   {
+    "key": "MAGIC_POWDER",
+    "short": "m",
+    "label": "Magic Powder"
+   },
+   {
+    "key": "FLIPPERS",
+    "short": "l",
+    "label": "Flippers"
+   },
+   {
+    "key": "OCARINA",
+    "short": "c",
+    "label": "Ocarina"
+   }
+  ]
+ },
+ {
   "key": "seashells",
   "category": "Items",
   "short_key": "s",
@@ -102,6 +274,15 @@ var options =
   "description": "Randomizes the secret sea shells hiding in the ground/trees/mansion. (Chests are always randomized.)",
   "aesthetic": false,
   "default": true
+ },
+ {
+  "key": "seashellsensor",
+  "category": "Items",
+  "short_key": "~",
+  "label": "Seashell sensor",
+  "description": "A sound plays when you enter a screen with a seashell spot you have not found yet.",
+  "aesthetic": false,
+  "default": false
  },
  {
   "key": "heartcontainers",
@@ -457,27 +638,6 @@ var options =
   ]
  },
  {
-  "key": "enemies",
-  "category": "Gameplay",
-  "short_key": "e",
-  "label": "Enemizer",
-  "description": "Randomizes which enemies are placed.",
-  "aesthetic": false,
-  "default": "default",
-  "options": [
-   {
-    "key": "default",
-    "short": "",
-    "label": "None"
-   },
-   {
-    "key": "overworld",
-    "short": "o",
-    "label": "Overworld"
-   }
-  ]
- },
- {
   "key": "goal",
   "category": "Gameplay",
   "short_key": "G",
@@ -739,6 +899,175 @@ var options =
   ]
  },
  {
+  "key": "enemies",
+  "category": "Enemizer",
+  "short_key": "e",
+  "label": "Enemizer",
+  "description": "Randomizes which enemies are placed.",
+  "aesthetic": false,
+  "default": "default",
+  "options": [
+   {
+    "key": "default",
+    "short": "",
+    "label": "Off"
+   },
+   {
+    "key": "overworld",
+    "short": "o",
+    "label": "Overworld"
+   },
+   {
+    "key": "dungeons",
+    "short": "d",
+    "label": "Dungeons"
+   },
+   {
+    "key": "both",
+    "short": "b",
+    "label": "Both"
+   }
+  ]
+ },
+ {
+  "key": "enemydifficulty",
+  "category": "Enemizer",
+  "short_key": "@",
+  "label": "Enemy difficulty",
+  "description": "[Similar] Enemies swap with ones of the same strength.\n[Ramp] Weak enemies early, strong ones late.",
+  "aesthetic": false,
+  "default": "similar",
+  "options": [
+   {
+    "key": "similar",
+    "short": "",
+    "label": "Similar"
+   },
+   {
+    "key": "easier",
+    "short": "e",
+    "label": "Easier"
+   },
+   {
+    "key": "harder",
+    "short": "h",
+    "label": "Harder"
+   },
+   {
+    "key": "random",
+    "short": "r",
+    "label": "Random"
+   },
+   {
+    "key": "ramp",
+    "short": "p",
+    "label": "Ramp"
+   }
+  ]
+ },
+ {
+  "key": "annoyingenemies",
+  "category": "Enemizer",
+  "short_key": "^",
+  "label": "Annoying enemies",
+  "description": "Like Like, Anti-Fairy, Pols Voice, Wizrobe, Bombites.",
+  "aesthetic": false,
+  "default": "include",
+  "options": [
+   {
+    "key": "include",
+    "short": "",
+    "label": "Include"
+   },
+   {
+    "key": "exclude",
+    "short": "x",
+    "label": "Exclude"
+   }
+  ]
+ },
+ {
+  "key": "enemylocks",
+  "category": "Enemizer",
+  "short_key": "|",
+  "label": "Enemy item locks",
+  "description": "Rooms that reward killing enemies can get enemies that need other items. The logic follows.",
+  "aesthetic": false,
+  "default": false
+ },
+ {
+  "key": "enemyhealth",
+  "category": "Enemizer",
+  "short_key": "_",
+  "label": "Enemy health",
+  "description": "[Easier] 50-100%. [Harder] 100-300%. [Random] 50-300%.\n[Ramp] Normal at the start, up to 3x with 8 instruments.",
+  "aesthetic": false,
+  "default": "normal",
+  "options": [
+   {
+    "key": "normal",
+    "short": "",
+    "label": "Normal"
+   },
+   {
+    "key": "easier",
+    "short": "e",
+    "label": "Easier"
+   },
+   {
+    "key": "harder",
+    "short": "h",
+    "label": "Harder"
+   },
+   {
+    "key": "random",
+    "short": "r",
+    "label": "Random"
+   },
+   {
+    "key": "ramp",
+    "short": "p",
+    "label": "Ramp"
+   }
+  ]
+ },
+ {
+  "key": "enemydamage",
+  "category": "Enemizer",
+  "short_key": "-",
+  "label": "Enemy damage",
+  "description": "[Easier] 50-100%. [Harder] 100-300%. [Random] 50-300%.\n[Ramp] Normal at the start, up to 3x with 8 instruments.",
+  "aesthetic": false,
+  "default": "normal",
+  "options": [
+   {
+    "key": "normal",
+    "short": "",
+    "label": "Normal"
+   },
+   {
+    "key": "easier",
+    "short": "e",
+    "label": "Easier"
+   },
+   {
+    "key": "harder",
+    "short": "h",
+    "label": "Harder"
+   },
+   {
+    "key": "random",
+    "short": "r",
+    "label": "Random"
+   },
+   {
+    "key": "ramp",
+    "short": "p",
+    "label": "Ramp"
+   }
+  ]
+ },
+ {
   "key": "evilshop",
   "category": "Special",
   "short_key": "v",
@@ -872,11 +1201,96 @@ var options =
   ]
  },
  {
+  "key": "lostwoods",
+  "category": "Special",
+  "short_key": "+",
+  "label": "Lost Woods",
+  "description": "Locks the main Mysterious Woods entrance behind a Lost Woods maze and a bush clearing.\n[No hints]\n[Audio cues] Plays a sound on correct movements.\n[Hints] Partial path on a sign, or the full path from an owl statue or library book + magnifying glass.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "Off"
+   },
+   {
+    "key": "nohint",
+    "short": "x",
+    "label": "No hints"
+   },
+   {
+    "key": "audio",
+    "short": "n",
+    "label": "Audio cues"
+   },
+   {
+    "key": "hints",
+    "short": "h",
+    "label": "Hints"
+   }
+  ]
+ },
+ {
+  "key": "signmaze",
+  "category": "Special",
+  "short_key": "=",
+  "label": "Random signpost maze",
+  "description": "The signpost maze on the way to Mamu (south of Animal Village) uses its 14 signs in a new order. Every sign still points at the next one.",
+  "aesthetic": false,
+  "default": false
+ },
+ {
+  "key": "eggpath",
+  "category": "Special",
+  "short_key": "$",
+  "label": "Random egg path",
+  "description": "The 4 routes through the Wind Fish's Egg get random directions and 4 to 16 steps. The book in the library (read it with the magnifying lens) shows the route like normal.",
+  "aesthetic": false,
+  "default": false
+ },
+ {
+  "key": "hints",
+  "category": "Special",
+  "short_key": "*",
+  "label": "Hints",
+  "description": "What owl statues and library books tell you.\n[Off] No hints.\n[Vague] Riddles; the item could be one of a few.\n[Specific] Which item is where.\n[Hero] Way of the hero and foolish areas.\n[Mixed] A random mix of the above.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "off",
+    "short": "o",
+    "label": "Off"
+   },
+   {
+    "key": "vague",
+    "short": "v",
+    "label": "Vague"
+   },
+   {
+    "key": "",
+    "short": "",
+    "label": "Specific"
+   },
+   {
+    "key": "hero",
+    "short": "h",
+    "label": "Hero"
+   },
+   {
+    "key": "mixed",
+    "short": "m",
+    "label": "Mixed"
+   }
+  ]
+ },
+ {
   "key": "owlstatues",
   "category": "Special",
   "short_key": "o",
   "label": "Owl statues",
-  "description": "Replaces the hints from owl statues with additional randomized items.",
+  "description": "Owl statues hold extra randomized items. Their hint shows after you take the item.",
   "aesthetic": false,
   "default": "",
   "options": [
@@ -916,7 +1330,7 @@ var options =
   "category": "Special",
   "short_key": "N",
   "label": "Shopsanity",
-  "description": "\nTurns all the phone booths into extra shops, and lowers the prices, and allows buying the two shop items independent of each other.\n[Basic] Just extra shops.\n[Important] Shops are guaranteed to have important items.\n                ",
+  "description": "\nTurns all the phone booths into extra shops, and lowers the prices, and allows buying the two shop items independent of each other.\n[Basic] Just extra shops.\n[Mixed] Each shop item has a 25% chance to be an important item; the others can be anything.\n[Important] Shops are guaranteed to have important items.\n                ",
   "aesthetic": false,
   "default": "",
   "options": [
@@ -929,6 +1343,11 @@ var options =
     "key": "basic",
     "short": "b",
     "label": "Basic"
+   },
+   {
+    "key": "mixed",
+    "short": "m",
+    "label": "Mixed"
    },
    {
     "key": "important",
@@ -1020,6 +1439,15 @@ var options =
   "description": "Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet. A or B throws it.",
   "aesthetic": true,
   "default": false
+ },
+ {
+  "key": "mapnotes",
+  "category": "User options",
+  "short_key": "!",
+  "label": "Map notes",
+  "description": "Write notes on the overworld map, e.g. to keep track of where entrances lead (Game Boy Color only).\nRest the map cursor on a cell to see its note; Select writes or changes it (B closes the map).\nIn the editor: A types, B deletes, Start saves, Select cancels. Notes are kept per save file.",
+  "aesthetic": true,
+  "default": true
  },
  {
   "key": "quickrestock",

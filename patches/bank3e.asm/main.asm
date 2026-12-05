@@ -46,6 +46,20 @@ StartGameMarinMessage:
         ldi  [hl], a ;check counter low
         ldi  [hl], a ;check counter high
 
+        ; Starting items (settings startitem1/startitem2, patches/controls.py setConstants)
+        ld   a, START_ITEM_1
+        cp   $FF
+        jr   z, .noStartItem1
+        ldh  [$FFF1], a
+        call GiveItemFromChestNoCount
+.noStartItem1:
+        ld   a, START_ITEM_2
+        cp   $FF
+        jr   z, .noStartItem2
+        ldh  [$FFF1], a
+        call GiveItemFromChestNoCount
+.noStartItem2:
+
         ; Show the normal message
         ld   a, $01
         jp $2385

@@ -23,6 +23,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import java.io.IOException;
@@ -49,6 +51,7 @@ public class MainActivity extends Activity {
     private static final int MAX_PICKED_FILE_SIZE = 16 * 1024 * 1024;
     private static final String PREFS = "ladxr";
     private static final String PREF_SAVE_FOLDER = "saveFolder";
+    private static final String PREF_SETTINGS = "settings";
 
     private static final Map<String, String> MIME_TYPES = new HashMap<>();
     static {
@@ -337,6 +340,120 @@ public class MainActivity extends Activity {
         return type != null ? type : "application/octet-stream";
     }
 
+    /** Lets the player name the ROM; the .gbc extension is kept. */
+    private void askRomName(String filename, java.util.function.Consumer<String> then) {
+        String base = filename.substring(0, filename.length() - 4);
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(base);
+        input.selectAll();
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Name the ROM")
+                .setView(box)
+                .setPositiveButton("Save", (d, which) -> {
+                    String name = input.getText().toString().trim().replaceAll("[\\\\/:*?\"<>|]", "_");
+                    if (name.toLowerCase(Locale.ROOT).endsWith(".gbc")) name = name.substring(0, name.length() - 4);
+                    then.accept((name.isEmpty() ? base : name) + ".gbc");
+                })
+                .setNegativeButton("Cancel", (d, which) ->
+                        Toast.makeText(this, "The ROM was not saved", Toast.LENGTH_SHORT).show())
+                .create();
+        dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        dialog.show();
+    }
+
+    private void save(String filename, String mime, byte[] bytes) {
+        Uri folder = getSaveFolder();
+        if (folder != null) {
+            saveToFolder(folder, filename, mime, bytes);
+            return;
+        }
+        pendingSaveData = bytes;
+        pendingSaveName = filename;
+        pendingSaveMime = mime;
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle("Save " + filename)
+                .setItems(new CharSequence[]{
+                        "Choose a folder (save every ROM there from now on)",
+                        "Save this file only"}, (dialog, which) -> {
+                    if (which == 0) pickSaveFolder();
+                    else askForFile();
+                })
+                .setOnCancelListener(dialog -> clearPendingSave())
+                .show();
+    }
+
+    private static final String[][] RETROARCH_PACKAGES = {
+            {"com.retroarch.aarch64", "64-bit"}, {"com.retroarch", ""}, {"com.retroarch.ra32", "32-bit"}};
+    private static final String RELEASES_PAGE = "github.com/metalbanman1/LADXR-APK/releases";
+
+    /** Setup checklist for playing the ROMs in RetroArch. Only reads which RetroArch is installed and where from. */
+    private void showRetroArchSetup() {
+        android.content.pm.PackageManager pm = getPackageManager();
+        String found = null, kind = null;
+        boolean fromPlay = false;
+        for (String[] candidate : RETROARCH_PACKAGES) {
+            try {
+                pm.getPackageInfo(candidate[0], 0);
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                continue;
+            }
+            found = candidate[0];
+            kind = candidate[1];
+            String installer = null;
+            try {
+                if (Build.VERSION.SDK_INT >= 30) installer = pm.getInstallSourceInfo(found).getInstallingPackageName();
+                else installer = pm.getInstallerPackageName(found);
+            } catch (Exception ignored) {
+            }
+            fromPlay = "com.android.vending".equals(installer);
+            if (!fromPlay) break;  // prefer a RetroArch that can install cores
+        }
+        Uri folder = getSaveFolder();
+        boolean is32 = "32-bit".equals(kind);
+
+        StringBuilder text = new StringBuilder();
+        if (found == null) {
+            text.append("\u274C RetroArch is not installed.\n    Get it from retroarch.com (Download \u2192 Android). The Play Store version cannot install cores.\n\n");
+        } else if (fromPlay) {
+            text.append("\u274C RetroArch is the Play Store version, which cannot install cores.\n    Install the one from retroarch.com instead (Download \u2192 Android).\n\n");
+        } else {
+            text.append("\u2705 RetroArch is installed").append(kind.isEmpty() ? "" : " (" + kind + ")").append(".\n\n");
+        }
+        if (folder != null) {
+            text.append("\u2705 ROMs are saved to ").append(folderName(folder)).append(".\n\n");
+        } else {
+            text.append("\u274C No ROM folder chosen yet. Tap \"Choose a folder\" at the top of the app.\n\n");
+        }
+        text.append("Do these once in RetroArch:\n\n");
+        text.append("1. Install the core: download ")
+                .append(is32 ? "sameboy_libretro_android_armv7.zip (unzip it)" : "sameboy_libretro_android.so")
+                .append(" from ").append(RELEASES_PAGE)
+                .append(", then in RetroArch: Load Core \u2192 Install or Restore a Core \u2192 pick the file.\n\n");
+        text.append("2. Let RetroArch see your ROMs: Android Settings \u2192 Apps \u2192 RetroArch \u2192 Permissions \u2192 Files: allow access to all files (on some phones: Settings \u2192 Apps \u2192 Special app access \u2192 All files access).\n\n");
+        text.append("3. Play: Load Content \u2192 ").append(folder != null ? folderName(folder) : "your ROM folder")
+                .append(" \u2192 pick the ROM \u2192 SameBoy.\n\n");
+        text.append("Don't use Online Updater \u2192 Update Installed Cores: it replaces this core with the normal SameBoy (install this one again if it happens).");
+
+        android.widget.TextView view = new android.widget.TextView(this);
+        view.setText(text);
+        view.setTextIsSelectable(true);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        view.setPadding(pad, pad / 2, pad, 0);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(view);
+        new AlertDialog.Builder(this)
+                .setTitle("RetroArch setup")
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .setNeutralButton("Check again", (d, which) -> showRetroArchSetup())
+                .show();
+    }
+
     /** Called from assets/web/js/android-bridge.js */
     private class Bridge {
         @JavascriptInterface
@@ -344,24 +461,8 @@ public class MainActivity extends Activity {
             final byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
             final String mime = mimeType == null || mimeType.isEmpty() ? "application/octet-stream" : mimeType;
             runOnUiThread(() -> {
-                Uri folder = getSaveFolder();
-                if (folder != null) {
-                    saveToFolder(folder, filename, mime, bytes);
-                    return;
-                }
-                pendingSaveData = bytes;
-                pendingSaveName = filename;
-                pendingSaveMime = mime;
-                new AlertDialog.Builder(MainActivity.this)
-                        .setTitle("Save " + filename)
-                        .setItems(new CharSequence[]{
-                                "Choose a folder (save every ROM there from now on)",
-                                "Save this file only"}, (dialog, which) -> {
-                            if (which == 0) pickSaveFolder();
-                            else askForFile();
-                        })
-                        .setOnCancelListener(dialog -> clearPendingSave())
-                        .show();
+                if (filename.toLowerCase(Locale.ROOT).endsWith(".gbc")) askRomName(filename, name -> save(name, mime, bytes));
+                else save(filename, mime, bytes);
             });
         }
 
@@ -372,10 +473,51 @@ public class MainActivity extends Activity {
             return folder == null ? "" : folderName(folder);
         }
 
+        @JavascriptInterface
+        public void copyText(String text) {
+            runOnUiThread(() -> {
+                android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("LADXR settings", text));
+                Toast.makeText(MainActivity.this, "Copied", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        @JavascriptInterface
+        public void shareText(String text) {
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, "Share settings"));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, "No app to share with", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        /** The randomizer settings (short settings string), kept across app restarts. */
+        @JavascriptInterface
+        public String loadSettings() {
+            return getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_SETTINGS, "");
+        }
+
+        @JavascriptInterface
+        @SuppressWarnings("ApplySharedPref")
+        public void saveSettings(String settings) {
+            // commit(), not apply(): written right away, so a force close right after a change keeps it
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(PREF_SETTINGS, settings == null ? "" : settings).commit();
+        }
+
         /** Opens the system file picker for the page's file input with this id. */
         @JavascriptInterface
         public void pickFile(String inputId) {
             runOnUiThread(() -> pickFileFor(inputId));
+        }
+
+        @JavascriptInterface
+        public void showRetroArchSetup() {
+            runOnUiThread(MainActivity.this::showRetroArchSetup);
         }
 
         @JavascriptInterface

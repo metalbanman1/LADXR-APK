@@ -17,6 +17,13 @@ import patches.aesthetics
 import patches.music
 import patches.core
 import patches.phone
+import patches.mapnotes
+import patches.eggpath
+import patches.signmaze
+import patches.lostwoods
+import patches.seashellsensor
+import patches.enemizer
+import patches.enemystats
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -186,7 +193,17 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.colorBook.fixColorBook(rom)
     patches.aesthetics.noSwordMusic(rom)
     patches.aesthetics.reduceMessageLengths(rom, rnd)
-    hints.addHints(rom, rnd, logic.iteminfo_list)
+    if settings.signmaze:
+        patches.signmaze.randomizeSignMaze(rom, rnd)
+    if settings.eggpath:
+        patches.eggpath.randomizeEggPath(rom, rnd)
+    if settings.hints:
+        hints.addStyledHints(rom, rnd, logic, settings.hints)
+    else:
+        hints.addHints(rom, rnd, logic.iteminfo_list)
+    # after the hints and the egg path: the route can go on an owl or into the egg book
+    if settings.lostwoods and settings.overworld in ("normal", "nodungeons"):
+        patches.lostwoods.addLostWoods(rom, rnd, settings.lostwoods, settings, logic.world_setup.lostwoods_hint)
     patches.aesthetics.allowColorDungeonSpritesEverywhere(rom)
     if settings.overworld == "alttp" or settings.overworld == "random":
         # Only apply this to ALTTP/random right now, as it might cause issues otherwise.
@@ -275,6 +292,8 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.controls.fixShieldDisplay(rom)
     if settings.itembuttons or settings.quickdash != 'none' or settings.quicklift or settings.quickrestock:
         patches.controls.addControls(rom, settings)
+    if settings.mapnotes:
+        patches.mapnotes.addMapNotes(rom)
     if settings.quickswap == 'a':
         patches.core.quickswap(rom, 1)
     elif settings.quickswap == 'b':
@@ -308,8 +327,13 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         spot.patch(rom, spot.item)
     patches.enemies.changeBosses(rom, world_setup.boss_mapping)
     patches.enemies.changeMiniBosses(rom, world_setup.miniboss_mapping)
-    if settings.enemies == "overworld":
-        patches.enemies.randomizeEnemies(rom, seed)
+    if settings.enemies != "default":
+        patches.enemizer.randomizeEnemies(rom, rnd, settings, world_setup.enemy_swaps, logic)
+    if settings.enemyhealth != "normal" or settings.enemydamage != "normal":
+        patches.enemystats.changeEnemyStats(rom, rnd, settings)
+
+    if settings.seashellsensor:
+        patches.seashellsensor.addSeashellSensor(rom, item_list)
 
     if not args.romdebugmode:
         patches.core.addFrameCounter(rom, len([spot for spot in item_list if type(spot) != locations.keyLocation.KeyLocation]))

@@ -64,13 +64,17 @@ jobs:
       run: |
         mkdir out
         cp android/app/build/outputs/apk/release/app-release.apk out/LADXR.apk
-        cp emulator-core/dist/sameboy_extra_buttons_libretro_android.so out/
-        cp emulator-core/dist/sameboy_extra_buttons_libretro_android_armv7.so out/
+        # The core uses the official SameBoy file name, so RetroArch's own core info for SameBoy applies
+        # (it then accepts .gb/.gbc files without any setup).
+        cp emulator-core/dist/sameboy_extra_buttons_libretro_android.so out/sameboy_libretro_android.so
+        mkdir armv7 && cp emulator-core/dist/sameboy_extra_buttons_libretro_android_armv7.so armv7/sameboy_libretro_android.so
+        (cd armv7 && zip ../out/sameboy_libretro_android_armv7.zip sameboy_libretro_android.so)
         cat > notes.md <<'NOTES'
         **Files**
         - `LADXR.apk`: the randomizer app for Android. Installs over earlier versions.
-        - `sameboy_extra_buttons_libretro_android.so`: the "SameBoy (Extra Buttons)" RetroArch core for 64-bit Android (e.g. Anbernic RG405V). RetroArch → Load Core → Install or Restore a Core.
-        - `sameboy_extra_buttons_libretro_android_armv7.so`: the same core for 32-bit RetroArch.
+        - `sameboy_libretro_android.so`: the SameBoy core with extra buttons for RetroArch (64-bit, e.g. Anbernic RG405V). RetroArch → Load Core → Install or Restore a Core → pick this file. It takes the place of the official SameBoy core; "Update Installed Cores" in the Online Updater would put the official one back.
+        - `sameboy_libretro_android_armv7.zip`: the same core for 32-bit RetroArch (unzip it first).
+        - RetroArch from retroarch.com is needed: the Play Store version cannot install cores.
 
         See CONTROLS.md for the extra controls.
         NOTES
