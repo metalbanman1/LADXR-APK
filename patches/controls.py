@@ -30,6 +30,9 @@ def setConstants(settings):
     assembler.const("QUICK_LIFT", 1 if settings.quicklift else 0)
     assembler.const("QUICK_RESTOCK", 1 if settings.quickrestock else 0)
     assembler.const("SEASHELL_SENSOR", 1 if settings.seashellsensor else 0)
+    from locations.constants import CHEST_ITEMS
+    assembler.const("START_ITEM_1", CHEST_ITEMS[settings.startitem1] if settings.startitem1 else 0xFF)
+    assembler.const("START_ITEM_2", CHEST_ITEMS[settings.startitem2] if settings.startitem2 else 0xFF)
     assembler.const("ENEMY_STATS_RAMP", 1 if settings.enemyhealth == 'ramp' or settings.enemydamage == 'ramp' else 0)
 
 

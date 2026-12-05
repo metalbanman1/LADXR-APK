@@ -95,6 +95,178 @@ var options =
   "default": true
  },
  {
+  "key": "startitem1",
+  "category": "Items",
+  "short_key": "[",
+  "label": "Starting item 1",
+  "description": "Start with this item. It's taken out of the item pool, and the logic counts it.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "None"
+   },
+   {
+    "key": "SWORD",
+    "short": "s",
+    "label": "Sword"
+   },
+   {
+    "key": "SHIELD",
+    "short": "h",
+    "label": "Shield"
+   },
+   {
+    "key": "POWER_BRACELET",
+    "short": "p",
+    "label": "Power Bracelet"
+   },
+   {
+    "key": "FEATHER",
+    "short": "f",
+    "label": "Roc's Feather"
+   },
+   {
+    "key": "PEGASUS_BOOTS",
+    "short": "b",
+    "label": "Pegasus Boots"
+   },
+   {
+    "key": "BOMB",
+    "short": "o",
+    "label": "Bombs"
+   },
+   {
+    "key": "BOW",
+    "short": "w",
+    "label": "Bow"
+   },
+   {
+    "key": "HOOKSHOT",
+    "short": "k",
+    "label": "Hookshot"
+   },
+   {
+    "key": "MAGIC_ROD",
+    "short": "r",
+    "label": "Magic Rod"
+   },
+   {
+    "key": "BOOMERANG",
+    "short": "g",
+    "label": "Boomerang"
+   },
+   {
+    "key": "SHOVEL",
+    "short": "v",
+    "label": "Shovel"
+   },
+   {
+    "key": "MAGIC_POWDER",
+    "short": "m",
+    "label": "Magic Powder"
+   },
+   {
+    "key": "FLIPPERS",
+    "short": "l",
+    "label": "Flippers"
+   },
+   {
+    "key": "OCARINA",
+    "short": "c",
+    "label": "Ocarina"
+   }
+  ]
+ },
+ {
+  "key": "startitem2",
+  "category": "Items",
+  "short_key": "]",
+  "label": "Starting item 2",
+  "description": "Start with this item. It's taken out of the item pool, and the logic counts it.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "None"
+   },
+   {
+    "key": "SWORD",
+    "short": "s",
+    "label": "Sword"
+   },
+   {
+    "key": "SHIELD",
+    "short": "h",
+    "label": "Shield"
+   },
+   {
+    "key": "POWER_BRACELET",
+    "short": "p",
+    "label": "Power Bracelet"
+   },
+   {
+    "key": "FEATHER",
+    "short": "f",
+    "label": "Roc's Feather"
+   },
+   {
+    "key": "PEGASUS_BOOTS",
+    "short": "b",
+    "label": "Pegasus Boots"
+   },
+   {
+    "key": "BOMB",
+    "short": "o",
+    "label": "Bombs"
+   },
+   {
+    "key": "BOW",
+    "short": "w",
+    "label": "Bow"
+   },
+   {
+    "key": "HOOKSHOT",
+    "short": "k",
+    "label": "Hookshot"
+   },
+   {
+    "key": "MAGIC_ROD",
+    "short": "r",
+    "label": "Magic Rod"
+   },
+   {
+    "key": "BOOMERANG",
+    "short": "g",
+    "label": "Boomerang"
+   },
+   {
+    "key": "SHOVEL",
+    "short": "v",
+    "label": "Shovel"
+   },
+   {
+    "key": "MAGIC_POWDER",
+    "short": "m",
+    "label": "Magic Powder"
+   },
+   {
+    "key": "FLIPPERS",
+    "short": "l",
+    "label": "Flippers"
+   },
+   {
+    "key": "OCARINA",
+    "short": "c",
+    "label": "Ocarina"
+   }
+  ]
+ },
+ {
   "key": "seashells",
   "category": "Items",
   "short_key": "s",

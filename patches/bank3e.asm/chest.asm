@@ -34,6 +34,7 @@ RenderChestItem:
 
 GiveItemFromChest:
     call IncreaseCheckCounter
+GiveItemFromChestNoCount: ; also used for the starting items (main.asm)
     ldh  a, [$FFF1] ; Load active sprite variant
 
     rst  0 ; JUMP TABLE

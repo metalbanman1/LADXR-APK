@@ -113,6 +113,10 @@ class ItemPool:
             default_item_pool = logic.world.map.get_item_pool()
         for item, count in default_item_pool.items():
             self.add(item, count)
+        for start_item in (settings.startitem1, settings.startitem2):  # taken from the pool by their fixed spots
+            if start_item and settings.overworld == "normal" and self.get(start_item) == 0:
+                self.add(start_item)
+                self.removeRupee()  # keep as many items as spots
         lostwoods_hint = getattr(logic.world_setup, "lostwoods_hint", None) if settings.lostwoods else None
         if lostwoods_hint is not None and lostwoods_hint[0] in ('book', 'owl'):
             self.add("LOSTWOODS_HINT")
