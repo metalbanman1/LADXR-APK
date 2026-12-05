@@ -294,6 +294,9 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                 description='The signpost maze on the way to Mamu (south of Animal Village) uses its 14 signs in a new order. Every sign still points at the next one.'),
             Setting('eggpath', 'Special', '$', 'Random egg path', default=False,
                 description='The 4 routes through the Wind Fish\'s Egg get random directions and 4 to 16 steps. The book in the library (read it with the magnifying lens) shows the route like normal.'),
+            Setting('egghint', 'Special', '.', 'Egg path hint', options=[('', '', 'Book'), ('owl', 'o', 'Owl')], default='',
+                description='''[Book] A library book shows the route (needs the magnifying glass).
+[Owl] One owl statue shows the route.'''),
             Setting('hints', 'Special', '*', 'Hints', options=[('off', 'o', 'Off'), ('vague', 'v', 'Vague'), ('', '', 'Specific'), ('hero', 'h', 'Hero'), ('mixed', 'm', 'Mixed')], default='',
                 description='''What owl statues and library books tell you.
 [Off] No hints.

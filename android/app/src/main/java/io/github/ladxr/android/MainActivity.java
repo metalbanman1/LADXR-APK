@@ -160,9 +160,14 @@ public class MainActivity extends Activity {
             }
         } else if (requestCode == REQUEST_SAVE_FILE) {
             byte[] bytes = pendingSaveData;
+            boolean pendingSaveWasRom = pendingSaveName != null && pendingSaveName.toLowerCase(Locale.ROOT).endsWith(".gbc");
             clearPendingSave();
             if (resultCode == RESULT_OK && data != null && data.getData() != null && bytes != null) {
-                writeToUri(data.getData(), bytes, "Saved");
+                writeToUri(data.getData(), bytes, pendingSaveWasRom ? "" : "Saved");
+                if (pendingSaveWasRom) {
+                    final Uri saved = data.getData();
+                    new android.os.Handler(getMainLooper()).postDelayed(() -> offerPlay(saved, "Saved"), 300);
+                }
             }
         } else if (requestCode == REQUEST_PICK_FILE) {
             String inputId = pendingPickInput;
@@ -209,7 +214,7 @@ public class MainActivity extends Activity {
                 message = "Saving failed: " + e.getMessage();
             }
             final String toast = message;
-            runOnUiThread(() -> Toast.makeText(this, toast, Toast.LENGTH_SHORT).show());
+            if (!toast.isEmpty()) runOnUiThread(() -> Toast.makeText(this, toast, Toast.LENGTH_SHORT).show());
         }).start();
     }
 
@@ -293,6 +298,12 @@ public class MainActivity extends Activity {
                     out.write(bytes);
                 }
                 message = "Saved " + name + " to " + folderName(folder);
+                if (name.toLowerCase(Locale.ROOT).endsWith(".gbc")) {
+                    final Uri saved = file;
+                    final String text = message;
+                    runOnUiThread(() -> offerPlay(saved, text));
+                    return;
+                }
             } catch (IOException | SecurityException | IllegalArgumentException e) {
                 message = "Saving to the folder failed (" + e.getMessage() + "), choose it again";
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(PREF_SAVE_FOLDER).apply();
@@ -390,6 +401,79 @@ public class MainActivity extends Activity {
     private static final String[][] RETROARCH_PACKAGES = {
             {"com.retroarch.aarch64", "64-bit"}, {"com.retroarch", ""}, {"com.retroarch.ra32", "32-bit"}};
     private static final String RELEASES_PAGE = "github.com/metalbanman1/LADXR-APK/releases";
+
+    /** The installed RetroArch that can load our core (not the Play Store one if another is there), or null. */
+    private String findRetroArch() {
+        android.content.pm.PackageManager pm = getPackageManager();
+        String fallback = null;
+        for (String[] candidate : RETROARCH_PACKAGES) {
+            try {
+                pm.getPackageInfo(candidate[0], 0);
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                continue;
+            }
+            String installer = null;
+            try {
+                if (Build.VERSION.SDK_INT >= 30) installer = pm.getInstallSourceInfo(candidate[0]).getInstallingPackageName();
+                else installer = pm.getInstallerPackageName(candidate[0]);
+            } catch (Exception ignored) {
+            }
+            if (!"com.android.vending".equals(installer)) return candidate[0];
+            if (fallback == null) fallback = candidate[0];
+        }
+        return fallback;
+    }
+
+    /** File system path of a saved document (RetroArch needs one), or null when the location has none. */
+    private static String filePath(Uri document) {
+        String id;
+        try {
+            id = DocumentsContract.getDocumentId(document);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        int colon = id.indexOf(':');
+        if (colon < 0) return null;
+        String volume = id.substring(0, colon), path = id.substring(colon + 1);
+        if (volume.equals("primary")) return android.os.Environment.getExternalStorageDirectory().getPath() + "/" + path;
+        if (volume.matches("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}")) return "/storage/" + volume + "/" + path;
+        return null;
+    }
+
+    /** After a ROM was saved: offer to play it in RetroArch (when installed), else just say it was saved. */
+    private void offerPlay(Uri saved, String message) {
+        String retroarch = findRetroArch();
+        String path = filePath(saved);
+        if (retroarch == null || path == null) {
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(message)
+                .setPositiveButton("Play in RetroArch", (d, which) -> playInRetroArch(retroarch, path))
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    /** Starts RetroArch with the ROM and the SameBoy core, the way Android frontends launch it. */
+    private void playInRetroArch(String pkg, String romPath) {
+        String storage = android.os.Environment.getExternalStorageDirectory().getPath();
+        Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.setComponent(new android.content.ComponentName(pkg, "com.retroarch.browser.retroactivity.RetroActivityFuture"));
+        intent.putExtra("ROM", romPath);
+        intent.putExtra("LIBRETRO", "/data/data/" + pkg + "/cores/sameboy_libretro_android.so");
+        intent.putExtra("CONFIGFILE", storage + "/Android/data/" + pkg + "/files/retroarch.cfg");
+        intent.putExtra("IME", android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD));
+        intent.putExtra("DATADIR", "/data/data/" + pkg);
+        intent.putExtra("SDCARD", storage);
+        intent.putExtra("EXTERNAL", storage + "/Android/data/" + pkg + "/files");
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this, "Could not start RetroArch. Open the ROM from RetroArch instead.", Toast.LENGTH_LONG).show();
+        }
+    }
 
     /** Setup checklist for playing the ROMs in RetroArch. Only reads which RetroArch is installed and where from. */
     private void showRetroArchSetup() {

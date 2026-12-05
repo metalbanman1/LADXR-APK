@@ -1250,6 +1250,27 @@ var options =
   "default": false
  },
  {
+  "key": "egghint",
+  "category": "Special",
+  "short_key": ".",
+  "label": "Egg path hint",
+  "description": "[Book] A library book shows the route (needs the magnifying glass).\n[Owl] One owl statue shows the route.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "Book"
+   },
+   {
+    "key": "owl",
+    "short": "o",
+    "label": "Owl"
+   }
+  ]
+ },
+ {
   "key": "hints",
   "category": "Special",
   "short_key": "*",

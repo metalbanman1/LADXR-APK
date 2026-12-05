@@ -5,6 +5,7 @@ import explorer
 import patches.witch
 import patches.lostwoods
 import patches.enemizer
+import patches.eggpath
 from settings import Settings
 import worldSetup
 
@@ -57,6 +58,7 @@ class SpoilerLog:
         self._loadItems(self.settings, rom)
         self.lostWoods = patches.lostwoods.spoilerLines(rom)
         self.enemySwaps = patches.enemizer.spoilerLines(rom)
+        self.eggPath = patches.eggpath.spoilerLines(rom)
 
     def _loadItems(self, settings, rom):
         remainingItems = set(self.logic.iteminfo_list)
@@ -137,6 +139,7 @@ class SpoilerLog:
                 ],
             "lostWoods": self.lostWoods,
             "enemySwaps": self.enemySwaps,
+            "eggPath": self.eggPath,
             "seed": self.seed
         }, indent="  ")
 
@@ -157,6 +160,7 @@ class SpoilerLog:
                         lines.append("Entrance: %s -> %s" % (entrance, target))
             lines += self.lostWoods
             lines += self.enemySwaps
+            lines += self.eggPath
             lines += [str(x) for x in sorted(self.accessibleItems, key=lambda x: (x.sphere if x.sphere is not None else sys.maxsize, x.area, x.locationName))]
 
         if self.inaccessibleItems:
