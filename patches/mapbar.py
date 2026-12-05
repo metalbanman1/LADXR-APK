@@ -26,10 +26,19 @@ FONT_BANK, FONT_ADDR = 0x0F, 0x5000
 CODEPOINT_MAP_BANK, CODEPOINT_MAP_ADDR = 0x1C, 0x4641
 
 WIDTH = 20
+# The dialog font has no "/": ours, in its style (rows of letter pixels)
+SLASH_ROWS = [0x03, 0x06, 0x06, 0x0C, 0x18, 0x30, 0x60, 0x00]
+
+
+def _fontGlyph(font, codepoint_map, c):
+    if c == "/":
+        return bytes(b ^ 0xFF for row in SLASH_ROWS for b in (row, row))
+    tile = codepoint_map[ord(c)]
+    return bytes(font[tile * 16:tile * 16 + 16])
 PAGES_BANK, PAGES_ADDR = 0x3C, 0x7000  # the dungeon map pages (free end of bank $3C)
 FARCALL_RAM = 0xDE7E    # RAM free while the bar is on (map notes then show in the bar, not in a text box)
 MINIMAP_RAM = 0xDE70
-COLUMN_DUNGEONS = [1, 2, 3, 4, 5, 6, 7, 8, 0]  # the column on the right of the map: checks left per dungeon
+COLUMN_DUNGEONS = [1, 2, 3, 4, 5, 6, 7, 8, 0]  # the dungeon pages of the map, in this order
 TRAMPOLINE_ADDR = 0x00CC
 # Sprite tiles $F2/$F3 in VRAM bank 1 (8x16 sprites): a small diamond in the top tile, the bottom tile empty
 MARKER_TILE = [0x00, 0x00, 0x18, 0x18, 0x3C, 0x24, 0x7E, 0x42, 0x7E, 0x42, 0x3C, 0x24, 0x18, 0x18, 0x00, 0x00] + [0] * 16
@@ -214,7 +223,7 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
                 dungeon_checks[dungeon].append(flag)
 
     # Glyphs: tile 0 is the space
-    line2_texts = [" checks left", " check left"]
+    line2_texts = []
     destinations = warpDestinations(rom, logic, warps == "dungeons") if warps else []
     warp_names = [("< %s >" if len(d[10]) + 4 <= WIDTH else "<%s>") % d[10] for d in destinations]
     for n in warp_names:
@@ -222,7 +231,7 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     # Work in dialog codepoints: the font has ' at ^ and the arrows at $F0-$F3
     def codepoints(text):
         return "".join({"'": "^", "<": "\xf2", ">": "\xf3"}.get(c, c) for c in text)
-    used = set(codepoints("".join(group_names + line2_texts + warp_names)) + "0123456789:")
+    used = set(codepoints("".join(group_names + line2_texts + warp_names)) + "0123456789/")
     if notes:
         import patches.mapnotes
         used |= set(patches.mapnotes.CHARSET)
@@ -233,8 +242,7 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     font = rom.banks[FONT_BANK][FONT_ADDR - 0x4000:]
     glyphs = b""
     for c in charset:
-        tile = codepoint_map[ord(c)]
-        glyphs += bytes(font[tile * 16:tile * 16 + 16])
+        glyphs += _fontGlyph(font, codepoint_map, c)
 
     def tiles(text):
         return [tile_of[c] for c in codepoints(text)]
@@ -254,8 +262,6 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
         for address, mask, alternate in group:
             body += [address & 0xFF, address >> 8, mask, alternate - 0xD800 if alternate else 0]
         data.append("Checks%d:\n" % n + _db(body))
-    data.append("TextChecks:\n" + _db(tiles(line2_texts[0])))
-    data.append("TextCheck:\n" + _db(tiles(line2_texts[1])))
     data.append("BarGlyphs:\n" + _db(glyphs))
     data.append("WarpNames:\n" + "\n".join("    dw   WarpName%d" % n for n in range(len(warp_names))))
     for n, name in enumerate(warp_names):
@@ -266,7 +272,6 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     data.append("WarpTable:\n" + _db(body + [0xFF]))
     data.append("MarkerTile:\n" + _db(MARKER_TILE))
     data.append("ColumnLists:\n" + "\n".join("    dw   Dungeon%d" % n for n in COLUMN_DUNGEONS))
-    data.append("ColumnDigits:\n" + _db(COLUMN_DUNGEONS))
     for n in COLUMN_DUNGEONS:
         body = [len(dungeon_checks[n])]
         for address, mask, alternate in dungeon_checks[n]:
@@ -286,13 +291,11 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     data.append("FarCallRam:\n" + _db(farcall))
     data.append("CodepointToTile:\n" + _db(tile_of.get(chr(n), 0) for n in range(256)))
     constants = "".join("%s := %d\n" % item for item in [
-        ("TEXT_CHECKS_LEN", len(line2_texts[0])), ("TEXT_CHECK_LEN", len(line2_texts[1])),
+        ("SLASH", tile_of["/"]),
         ("DIGIT0", tile_of["0"]), ("GLYPH_BYTES", len(glyphs)), ("BAR_ATTR", BAR_ATTR), ("WIDTH", WIDTH),
         ("CHECKS_ON", 1 if show_checks else 0), ("WARP_COUNT", max(1, len(destinations))), ("NOTES_ON", 1 if notes else 0), ("NOTE_LINE", 15),
-        ("COLUMN_ON", 1 if show_checks else 0), ("MINI_TILE0", 0x60), ("FARCALL_RAM", FARCALL_RAM), ("FARCALL_RAM_SIZE", len(farcall)), ("PAGES_BANK", PAGES_BANK), ("PAGES_ADDR", PAGES_ADDR), ("COLUMN_X", 18), ("COLUMN_TOP", 4), ("COLUMN_COUNT", len(COLUMN_DUNGEONS)),
-        ("COLON", tile_of[":"]), ("SCROLL_X", 16 if show_checks else 0), ("SHIFT_X", 0x100 - 16 if show_checks else 0),
-        ("SHIFT_X_UNDO", 16 if show_checks else 0), ("BAR_ROW1", 0x9BE0 + (2 if show_checks else 0)),
-        ("BAR_ROW2", 0x9800 + (2 if show_checks else 0))])
+        ("MINI_TILE0", 0x60), ("FARCALL_RAM", FARCALL_RAM), ("FARCALL_RAM_SIZE", len(farcall)), ("PAGES_BANK", PAGES_BANK), ("PAGES_ADDR", PAGES_ADDR), ("COLUMN_COUNT", len(COLUMN_DUNGEONS)),
+        ("SCROLL_X", 0), ("SHIFT_X", 0), ("SHIFT_X_UNDO", 0), ("BAR_ROW1", 0x9BE0), ("BAR_ROW2", 0x9800)])
 
     asm = Assembler()
     asm.process(constants + CODE + "\n".join(data) + "\n", base_address=ADDR, bank=BANK)
@@ -325,7 +328,7 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
         pages_data.append("MinimapTrampoline:\n" + _db(trampoline))
         constants_pages = "".join("%s := %d\n" % item for item in [
             ("MINI_TILE0", 0x60), ("MINIMAP_TRAMPOLINE_SIZE", len(trampoline)), ("BAR_ATTR", BAR_ATTR),
-            ("WIDTH", WIDTH), ("BAR_ROW1", 0x9BE2), ("BAR_ROW2", 0x9802), ("MINIMAP_RAM", MINIMAP_RAM)])
+            ("WIDTH", WIDTH), ("BAR_ROW1", 0x9BE0), ("BAR_ROW2", 0x9800), ("MINIMAP_RAM", MINIMAP_RAM)])
         pages = Assembler()
         pages.process(constants_pages + "    jp   DrawPageFar\n" + PAGES_CODE + DRAW_PAGE_CODE + "\n".join(pages_data) + "\n", base_address=PAGES_ADDR, bank=PAGES_BANK)
         pages.link()
@@ -385,18 +388,18 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
 
 COMPASS_BANK, COMPASS_ADDR, COMPASS_END = 0x37, 0x6800, 0x6C00
 COMPASS_STUB = 0x7FE0  # bank $20
-COMPASS_TILE = 0xFC  # 4 tiles in VRAM bank 1 ($8FC0): "left"
+COMPASS_TILE = 0x50  # 12 tiles in VRAM bank 1 ($9500): 0-9, "/", empty
 
 
 def addCompassCount(rom, lists):
-    """With a dungeon's compass, the pause screen shows "12 left" under its map (lists: checks of D1-D8, D0)."""
+    """With a dungeon's compass, the pause screen shows "3/12" (checks done/checks) under its map (lists: D1-D8, D0)."""
     import patches.controls
     codepoint_map = rom.banks[CODEPOINT_MAP_BANK][CODEPOINT_MAP_ADDR - 0x4000:CODEPOINT_MAP_ADDR - 0x4000 + 256]
     font = rom.banks[FONT_BANK][FONT_ADDR - 0x4000:]
     glyphs = b""
-    for c in "left":
-        tile = codepoint_map[ord(c)]
-        glyphs += bytes(b ^ 0xFF for b in font[tile * 16:tile * 16 + 16])  # dark letters like the pause screen digits
+    for c in "0123456789/":
+        glyphs += bytes(b ^ 0xFF for b in _fontGlyph(font, codepoint_map, c))  # dark letters like the pause screen digits
+    glyphs += bytes(16)  # empty
     data = ["CompassLists:\n" + "\n".join("    dw   CompassList%d" % n for n in range(len(lists)))]
     for n, checks in enumerate(lists):
         body = [len(checks)]
@@ -464,80 +467,87 @@ CompassCount:
     ldi  a, [hl]
     ld   h, [hl]
     ld   l, a
+    ld   a, [hl]
+    push af
     call CountChecks        ; c: left
-    ; "left": tiles and attributes once
+    pop  af
+    ld   b, a               ; b: checks
+    ; digits and "/" once: tiles and attributes
     ld   a, $01
     ldh  [$FF4F], a
-    ld   hl, COUNT_ROW + 14
+    ld   hl, COUNT_ROW + 11
     call WaitVRAM
     ld   a, [hl]
     cp   $09
     jr   z, .tilesThere
     push bc
     ld   hl, CompassGlyphs
-    ld   de, $8800 + (COMPASS_TILE - $80) * 16
-    ld   b, 64
+    ld   de, $9000 + COMPASS_TILE * 16
+    ld   bc, 12 * 16
 .glyph:
     call WaitVRAM
     ldi  a, [hl]
     ld   [de], a
     inc  de
-    dec  b
+    dec  bc
+    ld   a, b
+    or   c
     jr   nz, .glyph
     ld   hl, COUNT_ROW + 11
-    ld   b, 3
-.attr1:
-    call WaitVRAM
-    ld   a, $01             ; palette 1, like the digits on the pause screen
-    ldi  [hl], a
-    dec  b
-    jr   nz, .attr1
-    ld   b, 4
-.attr2:
+    ld   b, 5
+.attr:
     call WaitVRAM
     ld   a, $09             ; VRAM bank 1, palette 1
     ldi  [hl], a
     dec  b
-    jr   nz, .attr2
-    xor  a
-    ldh  [$FF4F], a
-    ld   hl, COUNT_ROW + 14
-    ld   e, COMPASS_TILE
-    ld   b, 4
-.letters:
-    call WaitVRAM
-    ld   [hl], e
-    inc  hl
-    inc  e
-    dec  b
-    jr   nz, .letters
+    jr   nz, .attr
     pop  bc
 .tilesThere:
     xor  a
     ldh  [$FF4F], a
-    ; the number: tiles $B0-$B9 are the pause screen digits, $7F is empty
-    ld   a, c
-    ld   d, $7F
+    ; "done/checks" in a buffer, then to the screen
+    ld   hl, $DEDA
+    ld   d, 5
+    ld   a, COMPASS_TILE + 11 ; empty
+.fill:
+    ldi  [hl], a
+    dec  d
+    jr   nz, .fill
+    ld   hl, $DEDA
+    ld   a, b
+    sub  c
+    call CompassNumber
+    ld   a, COMPASS_TILE + 10 ; "/"
+    ldi  [hl], a
+    ld   a, b
+    call CompassNumber
+    ld   hl, $DEDA
+    ld   de, COUNT_ROW + 11
+    ld   b, 5
+.write:
+    call WaitVRAM
+    ldi  a, [hl]
+    ld   [de], a
+    inc  de
+    dec  b
+    jr   nz, .write
+    ret
+
+; a (0-99) -> hl: its digit tiles
+CompassNumber:
     cp   10
     jr   c, .units
-    ld   d, $B0
+    ld   e, COMPASS_TILE
 .tens:
-    inc  d
+    inc  e
     sub  10
     cp   10
     jr   nc, .tens
-.units:
-    add  a, $B0
-    ld   e, a
-    ld   hl, COUNT_ROW + 11
-    call WaitVRAM
-    ld   [hl], d
-    inc  hl
-    call WaitVRAM
     ld   [hl], e
     inc  hl
-    call WaitVRAM
-    ld   [hl], $7F
+.units:
+    add  a, COMPASS_TILE
+    ldi  [hl], a
     ret
 
 WaitVRAM:
@@ -597,7 +607,6 @@ wWarpSel        := $DEF0    ; selected warp, $FF: not yet
 hPressedMask    := $FFCB
 hBaseScrollY    := $FF97
 hBaseScrollX    := $FF96
-wColumnDirty    := $DEF1
 wMapPage        := $DEF2    ; 0: the world map, 1-9: the map of D1-D8, D0
 wPageDirty      := $DEF3
 wDialogState    := $C19F
@@ -832,7 +841,25 @@ DrawPage:
     jr   nz, .copy
     ld   a, PAGES_BANK
     ld   hl, PAGES_ADDR
-    jp   FARCALL_RAM
+    call FARCALL_RAM
+    ; line 2: the checks of this dungeon, "done/checks"
+    ld   a, [wMapPage]
+    dec  a
+    ld   l, a
+    ld   h, $00
+    add  hl, hl
+    ld   de, ColumnLists
+    add  hl, de
+    ldi  a, [hl]
+    ld   h, [hl]
+    ld   l, a
+    call CountList
+    ld   b, a
+    call BuildCountLine
+    ld   hl, wBarLine
+    ld   de, BAR_ROW2
+    ld   bc, WIDTH
+    jp   CopyVRAM
 
 ; z: not in the warp menu (also when the RAM was never set)
 InWarpMenu:
@@ -1009,30 +1036,10 @@ MapBarEnd:
     call FillAttrs
     ld   a, $FF
     ld   [wBarCell], a
-    ld   a, $01
-    ld   [wColumnDirty], a
 .ready:
     xor  a
     ldh  [rVBK], a
 
-    ; The column on the right: drawn again after a text box (it draws over it)
-    ld   a, COLUMN_ON
-    and  a
-    jr   z, .noColumn
-    ld   a, [wDialogState]
-    and  a
-    jr   z, .noTextBox
-    ld   a, $01
-    ld   [wColumnDirty], a
-    jr   .noColumn
-.noTextBox:
-    ld   a, [wColumnDirty]
-    and  a
-    jr   z, .noColumn
-    xor  a
-    ld   [wColumnDirty], a
-    call DrawColumn
-.noColumn:
 
     ; A dungeon page: no sprites, drawn once
     ld   a, [wMapPage]
@@ -1171,6 +1178,7 @@ MapBarEnd:
     call CountList
     and  a
     jr   z, .empty
+    ld   b, a
     call BuildCountLine
     jr   .write
 .empty:
@@ -1371,134 +1379,31 @@ CountList:
     pop  af                 ; a: the count (b pushed), c: left
     ret
 
-; The column on the right: checks left in each dungeon, "1:3"
-DrawColumn:
-    ld   a, $01
-    ldh  [rVBK], a
-    ld   e, BAR_ATTR
-    call FillColumn
-    xor  a
-    ldh  [rVBK], a
-    ld   e, $00
-    call FillColumn
-    ld   b, $00             ; dungeon index
-.dungeon:
-    push bc
-    ld   l, b
-    ld   h, $00
-    add  hl, hl
-    ld   de, ColumnLists
-    add  hl, de
-    ldi  a, [hl]
-    ld   h, [hl]
-    ld   l, a
-    call CountList          ; c: left
-    pop  de                 ; d: dungeon index
-    push de
-    ld   hl, wBarLine
-    ld   e, d
-    ld   d, $00
-    push hl
-    ld   hl, ColumnDigits
-    add  hl, de
-    ld   a, [hl]
-    pop  hl
-    add  a, DIGIT0
-    ldi  [hl], a
-    ld   a, COLON
-    ldi  [hl], a
-    ld   a, c
-    cp   10
-    jr   c, .units
-    ld   b, DIGIT0
-.tens:
-    inc  b
-    sub  10
-    cp   10
-    jr   nc, .tens
-    ld   [hl], b
-    inc  hl
-.units:
-    add  a, DIGIT0
-    ldi  [hl], a
-    xor  a
-    ld   [hl], a            ; 4th tile (blank when 1 digit)
-    ; to row COLUMN_TOP + index
-    pop  bc
-    push bc
-    ld   a, b
-    add  a, COLUMN_TOP
-    ld   l, a
-    ld   h, $00
-    add  hl, hl
-    add  hl, hl
-    add  hl, hl
-    add  hl, hl
-    add  hl, hl
-    ld   de, $9800 + COLUMN_X
-    add  hl, de
-    ld   d, h
-    ld   e, l
-    ld   hl, wBarLine
-    ld   bc, 4
-    call CopyVRAM
-    pop  bc
-    inc  b
-    ld   a, b
-    cp   COLUMN_COUNT
-    jr   nz, .dungeon
-    ret
-
-; e to the 4 columns of rows 1-16 (current VRAM bank)
-FillColumn:
-    ld   hl, $9800 + 32 + COLUMN_X
-    ld   c, 16
-.row:
-    ld   b, 4
-.tile:
-    ldh  a, [rSTAT]
-    and  $02
-    jr   nz, .tile
-    ld   [hl], e
-    inc  hl
-    dec  b
-    jr   nz, .tile
-    ld   a, l
-    add  a, 32 - 4
-    ld   l, a
-    jr   nc, .noCarry
-    inc  h
-.noCarry:
-    dec  c
-    jr   nz, .row
-    ret
-
-; c: checks left -> wBarLine: "N checks left", centered
+; b: checks, c: checks left -> wBarLine: "done/checks", centered
 BuildCountLine:
     ld   hl, wBarLine
-    ld   b, WIDTH
+    ld   d, WIDTH
     xor  a
 .clear:
     ldi  [hl], a
-    dec  b
+    dec  d
     jr   nz, .clear
-    ; length: digits + text
-    ld   a, c
+    ld   a, b
+    sub  c
+    ld   c, a               ; c: done
+    ; length: digits of done + "/" + digits of checks
+    ld   d, 3
     cp   10
-    ld   d, 1
-    jr   c, .oneDigit
+    jr   c, .short1
     inc  d
-.oneDigit:
-    ld   a, c
-    cp   1
-    ld   a, TEXT_CHECKS_LEN
-    jr   nz, .plural
-    ld   a, TEXT_CHECK_LEN
-.plural:
-    add  a, d
-    ld   e, a               ; total length
+.short1:
+    ld   a, b
+    cp   10
+    jr   c, .short2
+    inc  d
+.short2:
     ld   a, WIDTH
-    sub  e
+    sub  d
     srl  a
     ld   hl, wBarLine
     add  a, l
@@ -1506,38 +1411,28 @@ BuildCountLine:
     jr   nc, .noCarry
     inc  h
 .noCarry:
-    ; digits
     ld   a, c
+    call PutNumber
+    ld   a, SLASH
+    ldi  [hl], a
+    ld   a, b
+    ; fall through
+
+; a (0-99) -> hl: its digits
+PutNumber:
     cp   10
     jr   c, .units
-    ld   b, 0
+    ld   e, DIGIT0
 .tens:
-    inc  b
+    inc  e
     sub  10
     cp   10
     jr   nc, .tens
-    push af
-    ld   a, b
-    add  a, DIGIT0
-    ldi  [hl], a
-    pop  af
+    ld   [hl], e
+    inc  hl
 .units:
     add  a, DIGIT0
     ldi  [hl], a
-    ; text
-    ld   a, c
-    cp   1
-    ld   de, TextChecks
-    ld   b, TEXT_CHECKS_LEN
-    jr   nz, .copy
-    ld   de, TextCheck
-    ld   b, TEXT_CHECK_LEN
-.copy:
-    ld   a, [de]
-    inc  de
-    ldi  [hl], a
-    dec  b
-    jr   nz, .copy
     ret
 
 ; b: added to Y ($08 down, $F8 up), d: added to X. Sprites at Y 0 are hidden and stay so.
