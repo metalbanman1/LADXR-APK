@@ -268,6 +268,19 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
         body += [cell, address & 0xFF, address >> 8, mask, category, map_nr, room, x, y, tile, z, n]
     data.append("WarpTable:\n" + _db(body + [0xFF]))
     data.append("MarkerTile:\n" + _db(MARKER_TILE))
+    # The cell of the door that leads into each dungeon (shuffled entrances too)
+    mapping = getattr(logic.world_setup, "entrance_mapping", None) or {}
+    doors = []
+    for index, n in enumerate(COLUMN_DUNGEONS):
+        name = "d%d" % n
+        source = next((src for src, tgt in mapping.items() if tgt == name + ":inside"), name)
+        if source in ENTRANCE_INFO:
+            doors += [ENTRANCE_INFO[source].room, index]
+    data.append("DungeonDoors:\n" + _db(doors + [0xFF]))
+    data.append("DoorNames:\n" + "\n".join("    dw   DoorName%d" % n for n in COLUMN_DUNGEONS))
+    for n in COLUMN_DUNGEONS:
+        name = DUNGEON_NAMES["d%d" % n]
+        data.append("DoorName%d:\n" % n + _db([len(name)] + tiles(name)))
     data.append("ColumnLists:\n" + "\n".join("    dw   Dungeon%d" % n for n in COLUMN_DUNGEONS))
     for n in COLUMN_DUNGEONS:
         body = [len(dungeon_checks[n])]
@@ -1132,6 +1145,50 @@ MapBarEnd:
     jp   CopyVRAM
 
 .noNote:
+    ; A door into a dungeon: the dungeon and its checks
+    ld   a, [wCursor]
+    ld   c, a
+    ld   hl, DungeonDoors
+.door:
+    ldi  a, [hl]
+    cp   $FF
+    jr   z, .noDoor
+    cp   c
+    ld   a, [hl]
+    inc  hl
+    jr   nz, .door
+    push af
+    ld   l, a
+    ld   h, $00
+    add  hl, hl
+    ld   de, DoorNames
+    add  hl, de
+    ldi  a, [hl]
+    ld   h, [hl]
+    ld   l, a
+    call CenterLine
+    ld   hl, wBarLine
+    ld   de, BAR_ROW1
+    ld   bc, WIDTH
+    call CopyVRAM
+    pop  af
+    ld   l, a
+    ld   h, $00
+    add  hl, hl
+    ld   de, ColumnLists
+    add  hl, de
+    ldi  a, [hl]
+    ld   h, [hl]
+    ld   l, a
+    call CountList
+    ld   b, a
+    call BuildCountLine
+    ld   hl, wBarLine
+    ld   de, BAR_ROW2
+    ld   bc, WIDTH
+    jp   CopyVRAM
+
+.noDoor:
     ; Line 1: the name of the area
     ld   a, [wCursor]
     ld   e, a
