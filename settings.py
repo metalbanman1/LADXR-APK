@@ -290,6 +290,8 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
 [No hints]
 [Audio cues] Plays a sound on correct movements.
 [Hints] Partial path on a sign, or the full path from an owl statue or library book + magnifying glass.'''),
+            Setting('warpmenu', 'Special', ',', 'Warp menu', options=[('', '', 'Off'), ('holes', 'h', 'Warp holes'), ('dungeons', 'd', 'Warp holes + dungeons')], default='',
+                description="Manbo's Mambo opens the map: pick a warp hole or dungeon you've found."),
             Setting('checksonmap', 'Special', '.', 'Checks on map', default=False,
                 description='The map shows how many checks are left in the area under the cursor.'),
             Setting('signmaze', 'Special', '=', 'Random signpost maze', default=False,

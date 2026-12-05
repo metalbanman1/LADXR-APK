@@ -27,6 +27,8 @@ CODEPOINT_MAP_BANK, CODEPOINT_MAP_ADDR = 0x1C, 0x4641
 
 WIDTH = 20
 TRAMPOLINE_ADDR = 0x00CC
+# Sprite tiles $F2/$F3 in VRAM bank 1 (8x16 sprites): a small diamond in the top tile, the bottom tile empty
+MARKER_TILE = [0x00, 0x00, 0x18, 0x18, 0x3C, 0x24, 0x7E, 0x42, 0x7E, 0x42, 0x3C, 0x24, 0x18, 0x18, 0x00, 0x00] + [0] * 16
 BAR_ATTR = 0x08 | 0x01  # VRAM bank 1 tiles, palette 1 (the palette of the map's text box: white on black)
 
 # Names that do not fit in 20 letters (text id -> name)
@@ -156,7 +158,42 @@ def _db(data, per_line=16):
     return "\n".join("    db   " + ", ".join("$%02X" % b for b in data[i:i + per_line]) for i in range(0, len(data), per_line))
 
 
-def addMapBar(rom, logic):
+WARP_HOLES = [(0x01, "Turtle Rock Hole"), (0x2C, "Waterfall Hole"), (0x95, "Ukuku Hole"), (0xEC, "Village Hole")]
+DUNGEON_NAMES = {"d1": "D1 Tail Cave", "d2": "D2 Bottle Grotto", "d3": "D3 Key Cavern", "d4": "D4 Angler's Tunnel",
+                 "d5": "D5 Catfish's Maw", "d6": "D6 Face Shrine", "d7": "D7 Eagle's Tower", "d8": "D8 Turtle Rock",
+                 "d0": "D0 Color Dungeon"}
+DUNGEONS = ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d0"]
+
+
+def _roomStatus(room):
+    if room >= 0x300:
+        return 0xDDE0 + room - 0x300
+    return 0xD800 + room
+
+
+def warpDestinations(rom, logic, dungeons):
+    """(cell, unlock address or 0, unlock mask, category, map, room, x, y, position tile, z, name)"""
+    from roomEditor import RoomEditor
+    result = [(0x45, 0, 0, 0x00, 0x00, 0x45, 0x38, 0x60, 0x53, 0, "Manbo's Pond")]  # Manbo's pond, like the song does
+    for cell, name in WARP_HOLES:  # found when the screen was visited, like the warp holes themselves
+        result.append((cell, 0xD800 + cell, 0x80, 0x00, 0x00, cell, 0x68, 0x70, 0x66, 0x78, name))
+    if dungeons:
+        mapping = getattr(logic.world_setup, "entrance_mapping", None) or {}
+        for name in DUNGEONS:
+            door = next((source for source, target in mapping.items() if target == name + ":inside"), name)
+            info = ENTRANCE_INFO[name]
+            rooms = [info.room] + ([info.alt_room] if info.alt_room is not None else [])
+            warp = next(w for room in rooms for w in RoomEditor(rom, room).getWarps() if w.room == info.target)
+            tile = ((warp.target_y - 8) & 0xF0) | (warp.target_x >> 4)
+            # unlocked when the first room of the dungeon was visited
+            result.append((ENTRANCE_INFO[door].room, _roomStatus(info.target), 0x80, warp.warp_type, warp.map_nr,
+                           info.target & 0xFF, warp.target_x, warp.target_y, tile, 0, DUNGEON_NAMES[name]))
+    return result
+
+
+def addMapBar(rom, logic, *, show_checks=True, warps=None):
+    """show_checks: the bar shows the checks left on the map. warps: None, "holes" or "dungeons": Manbo's Mambo opens the
+    map to warp."""
     name_ids = _cellNameIds(rom)
     groups = sorted(set(name_ids))
     group_of_cell = [groups.index(i) for i in name_ids]
@@ -170,7 +207,11 @@ def addMapBar(rom, logic):
 
     # Glyphs: tile 0 is the space
     line2_texts = [" checks left", " check left"]
-    chars = sorted(set("".join(group_names + line2_texts) + "0123456789") - {" "})
+    destinations = warpDestinations(rom, logic, warps == "dungeons") if warps else []
+    warp_names = [("< %s >" if len(d[10]) + 4 <= WIDTH else "<%s>") % d[10] for d in destinations]
+    for n in warp_names:
+        assert len(n) <= WIDTH, n
+    chars = sorted(set("".join(group_names + line2_texts + warp_names) + "0123456789") - {" "})
     charset = " " + "".join(chars)
     assert len(charset) <= 128
     tile_of = {c: n for n, c in enumerate(charset)}
@@ -178,7 +219,7 @@ def addMapBar(rom, logic):
     font = rom.banks[FONT_BANK][FONT_ADDR - 0x4000:]
     glyphs = b""
     for c in charset:
-        tile = codepoint_map[ord(c.replace("'", "^"))]
+        tile = codepoint_map[{"<": 0xF2, ">": 0xF3, "'": ord("^")}.get(c, ord(c))]  # arrows of the dialog font
         glyphs += bytes(font[tile * 16:tile * 16 + 16])
 
     def tiles(text):
@@ -200,9 +241,16 @@ def addMapBar(rom, logic):
     data.append("TextChecks:\n" + _db(tiles(line2_texts[0])))
     data.append("TextCheck:\n" + _db(tiles(line2_texts[1])))
     data.append("BarGlyphs:\n" + _db(glyphs))
+    data.append("WarpNames:\n" + _db(sum((centered(n) for n in warp_names), [])))
+    body = []
+    for n, (cell, address, mask, category, map_nr, room, x, y, tile, z, name) in enumerate(destinations):
+        body += [cell, address & 0xFF, address >> 8, mask, category, map_nr, room, x, y, tile, z, n]
+    data.append("WarpTable:\n" + _db(body + [0xFF]))
+    data.append("MarkerTile:\n" + _db(MARKER_TILE))
     constants = "".join("%s := %d\n" % item for item in [
         ("TEXT_CHECKS_LEN", len(line2_texts[0])), ("TEXT_CHECK_LEN", len(line2_texts[1])),
-        ("DIGIT0", tile_of["0"]), ("GLYPH_BYTES", len(glyphs)), ("BAR_ATTR", BAR_ATTR), ("WIDTH", WIDTH)])
+        ("DIGIT0", tile_of["0"]), ("GLYPH_BYTES", len(glyphs)), ("BAR_ATTR", BAR_ATTR), ("WIDTH", WIDTH),
+        ("CHECKS_ON", 1 if show_checks else 0), ("WARP_COUNT", max(1, len(destinations)))])
 
     asm = Assembler()
     asm.process(constants + CODE + "\n".join(data) + "\n", base_address=ADDR, bank=BANK)
@@ -216,6 +264,7 @@ def addMapBar(rom, logic):
     bank[ADDR - 0x4000:ADDR - 0x4000 + len(code)] = code
     start_hook, _ = asm.getLabel("MapBarStart")
     end_hook, _ = asm.getLabel("MapBarEnd")
+    song_hook, _ = asm.getLabel("SongHook")
 
     # Bank 0 trampolines in the unused bytes before $0100 (patches/core.py's frame counter ends at $00CC)
     tramp_addr = TRAMPOLINE_ADDR
@@ -227,6 +276,8 @@ def addMapBar(rom, logic):
         ld   a, $01
         ld   [$2100], a
         ld   a, [$0005]     ; the instruction the call replaced
+        ret  nc
+        pop  hl             ; carry: we warp, skip the rest of the map handler
         ret
     end:
         call $5C49          ; the call the jump replaced
@@ -236,38 +287,318 @@ def addMapBar(rom, logic):
         ld   a, $01
         ld   [$2100], a
         ret
-    """ % {"bank": BANK, "start": start_hook, "end": end_hook}, tramp_addr))
+    song:
+        ld   a, $%(bank)02X
+        ld   [$2100], a
+        call $%(song)04X
+        push af
+        ld   a, $02
+        ld   [$2100], a
+        pop  af
+        ret
+    """ % {"bank": BANK, "start": start_hook, "end": end_hook, "song": song_hook}, tramp_addr))
     assert tramp_addr + len(tramp) <= 0x100, "no room for the map bar trampolines"
     assert all(b == 0 for b in rom.banks[0][tramp_addr:tramp_addr + len(tramp)])
     rom.banks[0][tramp_addr:tramp_addr + len(tramp)] = tramp
-    end_tramp = tramp_addr + 17
+    end_tramp = tramp_addr + 19
+    song_tramp = end_tramp + 17
 
     # WorldMapInteractiveHandler: "ld a, [ROM_DebugTool3]" at the start, "call func_001_5C49" at the end
     rom.patch(0x01, 0x171C, ASM("ld a, [$0005]"), ASM("call $%04X" % tramp_addr))
     rom.patch(0x01, 0x181E, ASM("call $5C49"), ASM("jp $%04X" % end_tramp))
-
+    if warps:
+        # The ocarina: "ld a, [wSelectedSongIndex]" before Manbo's Mambo starts its warp
+        rom.patch(0x02, 0x0AB6, ASM("ld a, [$DB4A]"), ASM("call $%04X" % song_tramp))
 
 CODE = """
 wBarShifted     := $DED8    ; 1: the sprites in the OAM buffer were moved down
 wBarCell        := $DED9    ; cell shown in the bar, $FF: draw again
 wBarLine        := $DEDA    ; 20 tiles
+wWarpMenu       := $DEEE    ; $A5 (and $5A in wWarpMenu2): the map was opened by Manbo's Mambo, A warps
+wWarpMenu2      := $DEEF
+wWarpSel        := $DEF0    ; selected warp, $FF: not yet
+hPressedMask    := $FFCB
 hBaseScrollY    := $FF97
+hJoypad         := $FFCC
+hFrameCounter   := $FFE7
+hLinkPositionX  := $FF98
+hLinkPositionY  := $FF99
 wCursor         := $DBB4
+wGameplayType   := $DB95
 wGameplaySub    := $DB96
+wSelectHeld     := $D45F
 rSTAT           := $FF41
 rVBK            := $FF4F
+ApplyMapFadeOutTransitionWithNoise := $0C7D
+
+; Manbo's Mambo was played (bank 2, instead of "ld a, [wSelectedSongIndex]"). Outside of the dungeons it opens the
+; map to pick a warp: then a = 0, so the song does nothing more.
+SongHook:
+    ld   a, [$DB4A]         ; wSelectedSongIndex
+    cp   $01
+    ret  nz
+    ld   a, [$DBA5]         ; wIsIndoor
+    and  a
+    jr   z, .open
+    ldh  a, [$FFF7]         ; hMapId: in a dungeon the song goes to its entrance, like normal
+    cp   $FF
+    jr   z, .normal
+    cp   $0A
+    jr   c, .normal
+.open:
+    xor  a
+    ld   [$C16B], a         ; wTransitionSequenceCounter
+    ld   [$C16C], a
+    ld   [wGameplaySub], a
+    ld   a, $07             ; GAMEPLAY_WORLD_MAP
+    ld   [wGameplayType], a
+    ld   a, $A5
+    ld   [wWarpMenu], a
+    ld   a, $5A
+    ld   [wWarpMenu2], a
+    ld   a, $FF
+    ld   [wWarpSel], a
+    ld   a, $01
+    ld   [wSelectHeld], a   ; a new visit of the map (map notes)
+    xor  a
+    ret
+.normal:
+    ld   a, $01
+    ret
 
 ; Start of a map frame: take the sprites back up, the game draws them again for this frame.
+; Carry: we warp, the map handler stops here.
 MapBarStart:
     xor  a
     ldh  [hBaseScrollY], a  ; the end of the frame moves the map down again (not in the note editor)
     ld   a, [wBarShifted]
     and  a
-    ret  z
+    jr   z, .notShifted
     xor  a
     ld   [wBarShifted], a
     ld   b, $F8
-    jp   ShiftSprites
+    call ShiftSprites
+.notShifted:
+    call InWarpMenu
+    ret  z
+    ld   a, [wWarpSel]
+    cp   $FF
+    jr   nz, .selected
+    xor  a                  ; Manbo's Pond, always there
+    ld   [wWarpSel], a
+    call SelectCursor
+.selected:
+    ; The D-pad and A are ours: left/right pick a warp, A warps. The cursor does not move by itself.
+    ldh  a, [hJoypad]
+    ld   b, a
+    and  $E0
+    ldh  [hJoypad], a
+    bit  4, b
+    jr   nz, .warp
+    bit  0, b
+    call nz, NextWarp
+    bit  1, b
+    call nz, PrevWarp
+    and  a
+    ret
+.warp:
+    call SelectedEntry
+    jp   Warp
+
+; hl: the entry of the selected warp
+SelectedEntry:
+    ld   a, [wWarpSel]
+    ld   l, a
+    ld   h, $00
+    add  hl, hl
+    add  hl, hl
+    ld   d, h
+    ld   e, l
+    add  hl, hl
+    add  hl, de             ; * 12
+    ld   de, WarpTable
+    add  hl, de
+    ret
+
+; Put the map cursor on the selected warp
+SelectCursor:
+    call SelectedEntry
+    ld   a, [hl]
+    ld   [wCursor], a
+    ret
+
+; The next/previous warp that was found (keeps b)
+NextWarp:
+    ld   c, WARP_COUNT
+.loop:
+    ld   a, [wWarpSel]
+    inc  a
+    cp   WARP_COUNT
+    jr   c, .inRange
+    xor  a
+.inRange:
+    ld   [wWarpSel], a
+    call SelectedEntry
+    call WarpFound
+    jr   nc, SelectCursor
+    dec  c
+    jr   nz, .loop
+    ret
+
+PrevWarp:
+    ld   c, WARP_COUNT
+.loop:
+    ld   a, [wWarpSel]
+    and  a
+    jr   nz, .inRange
+    ld   a, WARP_COUNT
+.inRange:
+    dec  a
+    ld   [wWarpSel], a
+    call SelectedEntry
+    call WarpFound
+    jr   nc, SelectCursor
+    dec  c
+    jr   nz, .loop
+    ret
+
+; z: not in the warp menu (also when the RAM was never set)
+InWarpMenu:
+    ld   a, [wWarpMenu]
+    cp   $A5
+    jr   nz, .no
+    ld   a, [wWarpMenu2]
+    cp   $5A
+    jr   nz, .no
+    or   a                  ; nz
+    ret
+.no:
+    xor  a                  ; z
+    ret
+
+; hl: warp table entry
+Warp:
+    push hl
+    ld   a, $0B             ; GAMEPLAY_WORLD
+    ld   [wGameplayType], a
+    call ApplyMapFadeOutTransitionWithNoise
+    pop  hl
+    ld   de, $0004
+    add  hl, de
+    ldi  a, [hl]
+    ld   [$D401], a         ; wWarp0MapCategory
+    ldi  a, [hl]
+    ld   [$D402], a         ; wWarp0Map
+    ldi  a, [hl]
+    ld   [$D403], a         ; wWarp0Room
+    ldi  a, [hl]
+    ld   [$D404], a         ; wWarp0DestinationX
+    ldh  [hLinkPositionX], a
+    ldi  a, [hl]
+    ld   [$D405], a         ; wWarp0DestinationY
+    ldh  [hLinkPositionY], a
+    ldi  a, [hl]
+    ld   [$D416], a         ; wWarp0PositionTileIndex
+    ld   a, [hl]
+    ld   [$DBC8], a         ; wMapEntrancePositionZ: fall in from above at a warp hole
+    ld   a, $07
+    ld   [wGameplaySub], a
+    xor  a
+    ld   [wWarpMenu], a
+    scf
+    ret
+
+; a: cell -> hl: its warp table entry and no carry when it is a warp that was found, else carry
+FindWarp:
+    ld   c, a
+    ld   hl, WarpTable
+.loop:
+    ld   a, [hl]
+    cp   $FF
+    jr   z, .none
+    cp   c
+    jr   nz, .next
+    call WarpFound
+    ret  nc
+.next:
+    ld   de, 12
+    add  hl, de
+    jr   .loop
+.none:
+    scf
+    ret
+
+; hl: warp table entry -> no carry when found (keeps bc, de, hl)
+WarpFound:
+    push de
+    push hl
+    inc  hl
+    ld   e, [hl]
+    inc  hl
+    ld   d, [hl]
+    inc  hl
+    ld   a, d
+    or   e
+    jr   z, .yes
+    ld   a, [de]
+    and  [hl]
+    jr   nz, .yes
+    pop  hl
+    pop  de
+    scf
+    ret
+.yes:
+    pop  hl
+    pop  de
+    and  a
+    ret
+
+; Blinking markers on the warps that were found (sprite slots 0-11 and 14-15; 12-13 are the map's)
+DrawWarpMarkers:
+    ld   hl, WarpTable
+    ld   de, $C000
+.loop:
+    ld   a, [hl]
+    cp   $FF
+    ret  z
+    call WarpFound
+    jr   c, .next
+    ldh  a, [hFrameCounter]
+    and  $10
+    jr   z, .next
+    ld   a, e
+    cp   $30
+    jr   nz, .slotOk
+    ld   e, $38
+.slotOk:
+    cp   $40
+    ret  nc
+    ld   a, [hl]
+    and  $F0
+    rra
+    add  a, 24
+    ld   [de], a
+    inc  de
+    ld   a, [hl]
+    and  $0F
+    add  a, a
+    add  a, a
+    add  a, a
+    add  a, 24
+    ld   [de], a
+    inc  de
+    ld   a, $F2
+    ld   [de], a
+    inc  de
+    ld   a, $08             ; VRAM bank 1, palette 0
+    ld   [de], a
+    inc  de
+.next:
+    push de
+    ld   de, 12
+    add  hl, de
+    pop  de
+    jr   .loop
 
 ; End of a map frame
 MapBarEnd:
@@ -276,8 +607,22 @@ MapBarEnd:
     jr   z, .open
     xor  a                  ; the map closes
     ldh  [hBaseScrollY], a
+    ld   [wWarpMenu], a
     ret
 .open:
+    call InWarpMenu
+    jr   nz, .bar
+    ld   a, CHECKS_ON
+    and  a
+    ret  z                  ; no bar
+.bar:
+    call InWarpMenu
+    jr   z, .noWarpMenu
+    ld   a, [wWarpSel]
+    cp   $FF
+    call nz, SelectCursor   ; the cursor stays on the selected warp (holding a direction moves it in the game)
+    call DrawWarpMarkers
+.noWarpMenu:
     ld   a, $F8
     ldh  [hBaseScrollY], a
     ld   a, $01
@@ -297,6 +642,10 @@ MapBarEnd:
     ld   de, $9000
     ld   bc, GLYPH_BYTES
     call CopyVRAM
+    ld   hl, MarkerTile
+    ld   de, $8F20
+    ld   bc, 32
+    call CopyVRAM
     ld   hl, $9800
     call FillAttrs
     ld   hl, $9BE0
@@ -313,6 +662,39 @@ MapBarEnd:
     ret  z
     ld   [hl], a
 
+    ; Warp menu: line 1 the selected warp, line 2 empty
+    call InWarpMenu
+    jr   z, .areaName
+    call SelectedEntry
+    ld   de, 11
+    add  hl, de
+    ld   l, [hl]            ; name index
+    ld   h, $00
+    ld   d, h
+    ld   e, l
+    add  hl, hl
+    add  hl, hl
+    add  hl, de
+    add  hl, hl
+    add  hl, hl             ; * 20
+    ld   de, WarpNames
+    add  hl, de
+    ld   de, $9BE0
+    ld   bc, WIDTH
+    call CopyVRAM
+    ld   hl, wBarLine
+    ld   b, WIDTH
+    xor  a
+.clearWarp:
+    ldi  [hl], a
+    dec  b
+    jr   nz, .clearWarp
+    ld   hl, wBarLine
+    ld   de, $9800
+    ld   bc, WIDTH
+    jp   CopyVRAM
+
+.areaName:
     ; Line 1: the name of the area
     ld   e, a
     ld   d, $00
@@ -337,6 +719,9 @@ MapBarEnd:
 
     ; Line 2: how many checks are left
     pop  af
+    ld   b, a
+.checks:
+    ld   a, b
     ld   l, a
     ld   h, $00
     add  hl, hl

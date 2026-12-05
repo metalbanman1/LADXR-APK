@@ -229,8 +229,8 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         patches.hardMode.oneHitKO(rom)
     if patches.weapons.superWeaponItems(settings):
         patches.weapons.patchSuperWeapons(rom, patches.weapons.superWeaponItems(settings))
-    if settings.checksonmap:
-        patches.mapbar.addMapBar(rom, logic)
+    if (settings.checksonmap or settings.warpmenu) and settings.overworld in ("normal", "nodungeons"):
+        patches.mapbar.addMapBar(rom, logic, show_checks=settings.checksonmap, warps=settings.warpmenu or None)
     if settings.textmode == 'instant':
         patches.aesthetics.fastText(rom)
         patches.instanttext.instantText(rom)
