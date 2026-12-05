@@ -759,7 +759,7 @@ MapPages:
     jr   z, .world
     and  $A0                ; a dungeon page: only B (close) and Start
 .world:
-    and  $7F
+    and  $6F                ; no location name text box on A (the bar shows the name), Start is ours
     ldh  [hJoypad], a
     bit  7, b
     jr   z, .done
