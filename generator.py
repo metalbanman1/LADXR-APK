@@ -24,6 +24,7 @@ import patches.lostwoods
 import patches.seashellsensor
 import patches.enemizer
 import patches.enemystats
+import patches.tunicswap
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -289,6 +290,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         patches.health.limitHitChallange(rom)
 
     patches.inventory.songSelectAfterOcarinaSelect(rom)
+    patches.tunicswap.addTunicSwap(rom)
     patches.controls.fixShieldDisplay(rom)
     if settings.itembuttons or settings.quickdash != 'none' or settings.quicklift or settings.quickrestock:
         patches.controls.addControls(rom, settings)

@@ -29,6 +29,36 @@ MainJumpTable:
         dw   HandleTradeItem                      ; 16
         dw   GiveItemForRoom                      ; 17
         dw   ItemMessageDungeonItem               ; 18
+        dw   CycleTunic                           ; 19 (patches/tunicswap.py)
+
+CycleTunic:
+        ; Next tunic you have: green -> red -> blue -> green (like the phone, patches/phone.py)
+        ld   a, [$DC0F] ; wTunicType
+        ld   hl, $DB6D  ; wCollectedTunics: bit 0 red, bit 1 blue
+        inc  a
+        cp   $01
+        jr   nz, .notRed
+        bit  0, [hl]
+        jr   nz, .notRed
+        inc  a
+.notRed:
+        cp   $02
+        jr   nz, .notBlue
+        bit  1, [hl]
+        jr   nz, .notBlue
+        inc  a
+.notBlue:
+        cp   $03
+        jr   c, .noWrap
+        xor  a
+.noWrap:
+        ld   hl, $DC0F
+        cp   [hl]
+        ret  z          ; no other tunic
+        ld   [hl], a
+        ld   a, $13     ; JINGLE_VALIDATE
+        ldh  [$FFF2], a ; hJingle
+        ret
 
 StartGameMarinMessage:
         ; Injection to reset our frame counter
