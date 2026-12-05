@@ -224,8 +224,8 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         patches.hardMode.heroMode(rom)
     elif settings.hardmode == "ohko":
         patches.hardMode.oneHitKO(rom)
-    if settings.superweapons:
-        patches.weapons.patchSuperWeapons(rom)
+    if patches.weapons.superWeaponItems(settings):
+        patches.weapons.patchSuperWeapons(rom, patches.weapons.superWeaponItems(settings))
     if settings.textmode == 'fast':
         patches.aesthetics.fastText(rom)
     if settings.textmode == 'none':

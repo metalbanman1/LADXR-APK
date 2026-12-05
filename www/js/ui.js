@@ -240,19 +240,52 @@ function loadShortSettingsString(sss)
             if (typeof(s.default) == 'boolean') {
                 if (e) e.value = true;
             } else if (s.options) {
+                var found = false;
                 for(var o of s.options) {
                     if (o.key != s.default && sss.substr(idx).startsWith(o.short)) {
                         if (e) e.value = o.key;
                         idx += o.short.length;
+                        found = true;
                         break;
                     }
                 }
+                if (!found && s.key == 'superweapons' && e) e.value = 'on';  // older codes: a bare "q"
             } else {
                 var end = sss.indexOf(">", idx);
                 if (e) e.value = sss.substr(idx, end - idx);
                 idx = end + 1;
             }
         }
+    }
+    if (typeof syncSuperWeaponBoxes == 'function') syncSuperWeaponBoxes();
+}
+
+// Super weapons: Choose (settings superweaponitems, a letter per item, see patches/weapons.py)
+var SUPER_WEAPON_ITEMS = [
+    ["f", "Roc's Feather: jumps higher"],
+    ["b", "Pegasus Boots: charge instantly"],
+    ["p", "Power Bracelet: instant pickup, faster throws"],
+    ["m", "Bombs: no limit on bombs at once"],
+    ["w", "Bow: more arrows, no delay, faster arrows"],
+    ["r", "Magic Rod: more fireballs, faster"],
+    ["h", "Hookshot: twice as fast"],
+    ["g", "Boomerang: throw as many as you want"],
+    ["s", "Shovel: every dig finds something"],
+    ["d", "Shield: stronger push, less knockback"],
+    ["o", "Ocarina: songs play faster"],
+];
+
+function syncSuperWeaponBoxes() {
+    var input = ID('superweaponitems');
+    if (!input) return;
+    for (var box of document.querySelectorAll('.superweaponitem')) {
+        box.checked = input.value.indexOf(box.dataset.letter) >= 0;
+        box.onchange = function() {
+            var letters = "";
+            for (var b of document.querySelectorAll('.superweaponitem')) if (b.checked) letters += b.dataset.letter;
+            input.value = letters;
+            updateSettingsString();
+        };
     }
 }
 
@@ -286,6 +319,13 @@ function buildUI(filter_function) {
                 html += `<option value='custom'>Custom...</option>`;
             }
             html += `</select>`;
+        } else if (s.key == 'superweaponitems') {
+            html += `<input type='hidden' id='${s.key}' name='${s.key}'>`;
+            html += `<div style='display:flex;flex-direction:column;align-items:flex-start;flex:1 1 100%'>`;
+            for (var w of SUPER_WEAPON_ITEMS) {
+                html += `<label style='display:flex;align-items:center;gap:6px;font-weight:normal;margin:2px 0;white-space:normal;text-align:left'><input type='checkbox' class='superweaponitem' data-letter='${w[0]}' style='margin:0'>${w[1]}</label>`;
+            }
+            html += `</div>`;
         } else {
             html += `<input id='${s.key}' name='${s.key}' placeholder='${s.placeholder?s.placeholder:""}'>`;
         }
@@ -294,6 +334,7 @@ function buildUI(filter_function) {
     html += `</div>`;
     ID("settings").innerHTML += html;
     loadSettingsString();
+    syncSuperWeaponBoxes();
     for(var s of options) {
         if (ID(s.key)) {
             ID(s.key).oninput = function() { updateSettingsString(); updateSettingsVisibility(); }

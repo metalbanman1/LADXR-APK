@@ -1360,10 +1360,40 @@ var options =
   "key": "superweapons",
   "category": "Special",
   "short_key": "q",
-  "label": "Enable super weapons",
-  "description": "All items will be more powerful, faster, harder, bigger stronger. You name it.",
+  "label": "Super weapons",
+  "description": "All items become more powerful, faster, and stronger.\n[Choose] Pick which items get the upgrade.",
   "aesthetic": false,
-  "default": false
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "Off"
+   },
+   {
+    "key": "on",
+    "short": "1",
+    "label": "On"
+   },
+   {
+    "key": "choose",
+    "short": "2",
+    "label": "Choose"
+   }
+  ]
+ },
+ {
+  "key": "superweaponitems",
+  "category": "Special",
+  "short_key": ":",
+  "label": "Super weapon items",
+  "description": "Which items get the upgrade.",
+  "aesthetic": false,
+  "default": "",
+  "visible_if": [
+   "superweapons",
+   "choose"
+  ]
  },
  {
   "key": "quickswap",
