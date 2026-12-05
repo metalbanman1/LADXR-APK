@@ -334,7 +334,8 @@ def addFrameCounter(rom, check_count):
     rom.patch(0x05, 0x1299, ASM("ld a, $01\ncall $2385"), ASM("push hl\nld a, $0D\nrst 8\npop hl"), fill_nop=True)
 
     # Add code that needs to be called every frame to tick our ingame time counter.
-    rom.patch(0x00, 0x0091, "00" * (0x100 - 0x91), ASM("""
+    # Ends at $00CC: the bytes up to $0100 are used by patches/mapbar.py
+    rom.patch(0x00, 0x0091, "00" * (0xCC - 0x91), ASM("""
         ld   a, [$DB95] ;Get the gameplay type
         dec  a          ; and if it was 1
         ret  z          ; we are at the credits and the counter should stop.

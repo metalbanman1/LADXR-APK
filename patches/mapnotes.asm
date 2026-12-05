@@ -257,6 +257,9 @@ HoverLogic:
     ret  c
     ld   a, $01
     ld   [wNoteShown], a
+    ld   a, NOTES_IN_BAR    ; the map bar shows the note (patches/mapbar.py)
+    and  a
+    ret  nz
     ld   a, [wCursor]
     call BuildNoteText
     ret  z

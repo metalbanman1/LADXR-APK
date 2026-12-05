@@ -164,6 +164,13 @@ def main():
     shutil.copytree(WWW_DIR, out)
     shutil.copytree(OVERLAY_DIR, out, dirs_exist_ok=True)
 
+    # The option list of the UI, always from the current settings.py (www/js/options.js can be out of date)
+    log("generating js/options.js from settings.py")
+    sys.path.insert(0, REPO_DIR)
+    from settings import Settings
+    with open(os.path.join(out, "js", "options.js"), "w") as f:
+        f.write("var options =\n" + json.dumps(Settings().toJson(), indent=1) + "\n")
+
     # Graphics previews, referenced by the UI as LADXR/gfx/<name>.png
     gfx_out = os.path.join(out, "LADXR", "gfx")
     os.makedirs(gfx_out)

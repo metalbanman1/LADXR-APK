@@ -137,11 +137,12 @@ def _data(rom):
     return constants, "\n".join(asm) + "\n"
 
 
-def addMapNotes(rom):
+def addMapNotes(rom, in_bar=False):
     """In-game notes on the overworld map: hover a cell to see its note, Select to edit it."""
     code = open(os.path.join(os.path.dirname(__file__), "mapnotes.asm"), "rt").read()
     asm = Assembler()
     constants, data = _data(rom)
+    constants += "NOTES_IN_BAR := %d\n" % (1 if in_bar else 0)
     asm.process(constants + code + data, base_address=NOTES_ADDR, bank=NOTES_BANK)
     asm.link()
     sections = list(asm.getSections())

@@ -26,6 +26,7 @@ import patches.enemizer
 import patches.enemystats
 import patches.tunicswap
 import patches.instanttext
+import patches.mapbar
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -228,6 +229,9 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         patches.hardMode.oneHitKO(rom)
     if patches.weapons.superWeaponItems(settings):
         patches.weapons.patchSuperWeapons(rom, patches.weapons.superWeaponItems(settings))
+    if (settings.checksonmap or settings.warpmenu) and settings.overworld in ("normal", "nodungeons"):
+        patches.mapbar.addMapBar(rom, logic, show_checks=settings.checksonmap, warps=settings.warpmenu or None,
+                                  notes=bool(settings.mapnotes))
     if settings.textmode == 'instant':
         patches.aesthetics.fastText(rom)
         patches.instanttext.instantText(rom)
@@ -299,7 +303,8 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     if settings.itembuttons or settings.quickdash != 'none' or settings.quicklift or settings.quickrestock:
         patches.controls.addControls(rom, settings)
     if settings.mapnotes:
-        patches.mapnotes.addMapNotes(rom)
+        # with the bar on the map, notes show in the bar instead of a text box
+        patches.mapnotes.addMapNotes(rom, in_bar=bool(settings.checksonmap) and settings.overworld in ("normal", "nodungeons"))
     if settings.quickswap == 'a':
         patches.core.quickswap(rom, 1)
     elif settings.quickswap == 'b':

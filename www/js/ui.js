@@ -46,12 +46,10 @@ async function seedComplete(data) {
 
         spoilerContent = data.spoiler
 
-        if (ID("spoilerButton")) {
-            if (spoilerContent)
-                ID("spoilerButton").style.display = '';
-            else
-                ID("spoilerButton").style.display = 'none';
-        }
+        ["spoilerButton", "spoilerViewButton"].forEach(function (id) {
+            if (ID(id))
+                ID(id).style.display = spoilerContent ? '' : 'none';
+        });
 
         if (ID("magpieLink")) {
             ID("magpieLink").href = `https://magpietracker.us/?shortString=${encodeURIComponent(document.location.hash)}`;
@@ -91,6 +89,110 @@ function downloadSpoilers()
     element.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(spoilerContent);
     element.download = "LADXR_" + seed + fileExtension;
     element.click();
+}
+
+// Spoiler viewer: areas, then their locations; each item stays hidden until tapped.
+function parseSpoilers(content)
+{
+    var areas = {}, other = [];
+    function add(area, location, item, sphere) {
+        if (!areas[area]) areas[area] = [];
+        areas[area].push({location: location, item: item, sphere: sphere});
+    }
+    var json = null;
+    try { json = JSON.parse(content); } catch (e) {}
+    if (json && typeof json === "object") {
+        (json.accessibleItems || []).concat(json.inaccessibleItems || []).forEach(function (i) {
+            add(i.area || "Other", i.locationName, i.itemName, i.sphere);
+        });
+        Object.keys(json.entrances || {}).forEach(function (k) { other.push(k + ": " + json.entrances[k]); });
+        ["lostWoods", "enemySwaps", "eggPath"].forEach(function (k) {
+            (json[k] || []).forEach(function (line) { other.push(typeof line === "string" ? line : JSON.stringify(line)); });
+        });
+    } else {
+        content.split("\n").forEach(function (line) {
+            var m = line.match(/^\s*(\S+) at (.+?) - (.+) \(Sphere (\d+)\)\s*$/);
+            if (m) add(m[2], m[3], m[1], m[4]);
+            else if (line.trim()) other.push(line.trim());
+        });
+    }
+    return {areas: areas, other: other};
+}
+
+function itemName(name)
+{
+    // POWER_BRACELET -> Power bracelet
+    if (!/^[A-Z0-9_]+$/.test(name)) return name;
+    var text = name.replace(/_/g, " ").toLowerCase();
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function viewSpoilers()
+{
+    var data = parseSpoilers(spoilerContent || "");
+    var overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:100000;background:#fff;overflow:auto;padding:12px;box-sizing:border-box;font-size:16px";
+    var title = document.createElement("div");
+    title.style.cssText = "display:flex;align-items:center;justify-content:space-between;margin-bottom:8px";
+    var heading = document.createElement("h3");
+    heading.style.margin = "0";
+    var close = document.createElement("button");
+    close.textContent = "Close";
+    close.onclick = function () { overlay.remove(); };
+    title.appendChild(heading);
+    title.appendChild(close);
+    var list = document.createElement("div");
+    overlay.appendChild(title);
+    overlay.appendChild(list);
+    document.body.appendChild(overlay);
+
+    function row(text, onclick) {
+        var b = document.createElement("button");
+        b.style.cssText = "display:block;width:100%;text-align:left;margin:4px 0;padding:10px;white-space:normal";
+        b.textContent = text;
+        b.onclick = onclick;
+        list.appendChild(b);
+        return b;
+    }
+    function showAreas() {
+        heading.textContent = "Spoiler";
+        list.innerHTML = "";
+        Object.keys(data.areas).sort().forEach(function (area) {
+            row(area + " (" + data.areas[area].length + ")", function () { showArea(area); });
+        });
+        if (data.other.length)
+            row("Other (" + data.other.length + ")", showOther);
+    }
+    function reveal(b, label, value) {
+        var shown = false;
+        b.textContent = label + ": tap to show";
+        b.onclick = function () {
+            shown = !shown;
+            b.textContent = label + ": " + (shown ? itemName(value) : "tap to show");
+        };
+    }
+    function back() { row("< Areas", showAreas).style.fontWeight = "bold"; }
+    function showArea(area) {
+        heading.textContent = area;
+        list.innerHTML = "";
+        back();
+        data.areas[area].slice().sort(function (a, b) { return a.location < b.location ? -1 : 1; }).forEach(function (l) {
+            reveal(row("", null), l.location, l.item);
+        });
+        overlay.scrollTop = 0;
+    }
+    function showOther() {
+        heading.textContent = "Other";
+        list.innerHTML = "";
+        back();
+        data.other.forEach(function (line) {
+            var i = line.indexOf(":");
+            if (i > 0 && i < line.length - 1) reveal(row("", null), line.slice(0, i), line.slice(i + 1).trim());
+            else row(line, null);
+        });
+        overlay.scrollTop = 0;
+    }
+    showAreas();
 }
 
 // Progress reported by the randomizer (see progress.py and worker.js)
