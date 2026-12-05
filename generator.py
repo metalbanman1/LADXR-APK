@@ -195,9 +195,8 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.aesthetics.reduceMessageLengths(rom, rnd)
     if settings.signmaze:
         patches.signmaze.randomizeSignMaze(rom, rnd)
-    egg_routes = None
     if settings.eggpath:
-        egg_routes = patches.eggpath.randomizeEggPath(rom, rnd, settings.egghint)
+        patches.eggpath.randomizeEggPath(rom, rnd)
     if settings.hints:
         hints.addStyledHints(rom, rnd, logic, settings.hints)
     else:
@@ -205,9 +204,6 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     # after the hints and the egg path: the route can go on an owl or into the egg book
     if settings.lostwoods and settings.overworld in ("normal", "nodungeons"):
         patches.lostwoods.addLostWoods(rom, rnd, settings.lostwoods, settings, logic.world_setup.lostwoods_hint)
-    if egg_routes and settings.egghint == 'owl':  # after the hints and the Lost Woods: they write owl texts too
-        woods_hint = logic.world_setup.lostwoods_hint if settings.lostwoods else None
-        patches.eggpath.addOwlHint(rom, rnd, egg_routes[0], [woods_hint[1]] if woods_hint and woods_hint[0] == 'owl' else [])
     patches.aesthetics.allowColorDungeonSpritesEverywhere(rom)
     if settings.overworld == "alttp" or settings.overworld == "random":
         # Only apply this to ALTTP/random right now, as it might cause issues otherwise.

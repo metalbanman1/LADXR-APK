@@ -36,13 +36,8 @@ def routeText(route):
     return text + TEXT_END
 
 
-def randomizeEggPath(rom, rnd, hint=''):
-    """hint '' (book): the library book shows the routes. 'owl': all 4 routes are the same (so it does
-    not matter which one the book would pick), the book page is torn out and addOwlHint puts the route
-    on an owl statue."""
+def randomizeEggPath(rom, rnd):
     routes = randomRoutes(rnd)
-    if hint == 'owl':
-        routes = [routes[0]] * 4
     table = b"".join(bytes(route + [0] * (MAX_STEPS - len(route))) for route in routes)
     lengths = bytes(len(route) for route in routes)
 
@@ -103,27 +98,11 @@ def randomizeEggPath(rom, rnd, hint=''):
     """ % STUB_ADDR), fill_nop=True)
 
     for text_id, route in zip(ROUTE_TEXT_IDS, routes):
-        rom.texts[text_id] = routeText(route) if hint != 'owl' else TORN_PAGE
+        rom.texts[text_id] = routeText(route)
     return routes
 
 
-TORN_PAGE = b"The last page is torn out...\xff"
-OWL_TEXT = "Hoot! The way through the Egg: "
-OWL_NAMES = None  # see addOwlHint
-
-
-def addOwlHint(rom, rnd, route, exclude=()):
-    """After the hints (they write all owl texts): the egg route on one overworld owl statue."""
-    from patches.lostwoods import OVERWORLD_OWL_TEXT_IDS, ARROW_NAMES
-    from utils import formatText
-    names = {0: ARROW_NAMES[0], 1: ARROW_NAMES[1], 2: ARROW_NAMES[2]}  # right, left, up
-    text_id = rnd.choice([t for t in OVERWORLD_OWL_TEXT_IDS if t not in exclude])
-    rom.texts[text_id] = formatText(OWL_TEXT + " ".join(names[d] for d in route))
-    return text_id
-
-
 def spoilerLines(rom):
-    from patches.lostwoods import OWL_NAMES
     if bytes(rom.banks[0x02][0x3A1F:0x3A20]) != b"\xCD":  # the egg path patch calls its stub here
         return []
     stub = bytes(rom.banks[0x02][STUB_ADDR - 0x4000:STUB_ADDR - 0x4000 + 0x100])
@@ -132,12 +111,4 @@ def spoilerLines(rom):
     table = stub[start + 4:start + 4 + 4 * MAX_STEPS]
     words = {DIRECTION_RIGHT: "right", DIRECTION_LEFT: "left", DIRECTION_UP: "up"}
     routes = [list(table[n * MAX_STEPS:n * MAX_STEPS + lengths[n]]) for n in range(4)]
-    where = "the library book (with the magnifying lens)"
-    for text_id, name in OWL_NAMES.items():
-        if b"through the Egg" in rom.texts[text_id]:
-            where = name
-    if all(route == routes[0] for route in routes):
-        lines = ["Egg path: " + ", ".join(words[d] for d in routes[0])]
-    else:
-        lines = ["Egg path %d: %s" % (n + 1, ", ".join(words[d] for d in route)) for n, route in enumerate(routes)]
-    return lines + ["Egg path hint: " + where]
+    return ["Egg path %d: %s" % (n + 1, ", ".join(words[d] for d in route)) for n, route in enumerate(routes)]
