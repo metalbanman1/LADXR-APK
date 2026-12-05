@@ -669,6 +669,16 @@ MapBarStart:
     ld   d, SHIFT_X_UNDO
     call ShiftSprites
 .notShifted:
+    ; The map notes editor is open: its buttons are its own
+    ld   a, NOTES_ON
+    and  a
+    jr   z, .noEditor
+    ld   a, [$DE40]         ; wNoteState (patches/mapnotes.asm): 2 = editor
+    cp   $02
+    jr   nz, .noEditor
+    and  a                  ; no carry
+    ret
+.noEditor:
     call InWarpMenu
     jp   z, MapPages
     ld   a, [wWarpSel]
