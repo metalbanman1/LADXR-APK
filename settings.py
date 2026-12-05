@@ -252,12 +252,19 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
 [GGS] Glitches get stitches, do not try to rob the shopkeeper by S&Q..."""),
             Setting('enemies', 'Enemizer', 'e', 'Enemizer', options=[('default', '', 'Off'), ('overworld', 'o', 'Overworld'), ('dungeons', 'd', 'Dungeons'), ('both', 'b', 'Both')], default='default',
                 description='Randomizes which enemies are placed.'),
-            Setting('enemydifficulty', 'Enemizer', '@', 'Enemy difficulty', options=[('similar', '', 'Similar'), ('easier', 'e', 'Easier'), ('harder', 'h', 'Harder'), ('random', 'r', 'Random')], default='similar',
-                description='''[Similar] Enemies swap with ones of the same strength.'''),
+            Setting('enemydifficulty', 'Enemizer', '@', 'Enemy difficulty', options=[('similar', '', 'Similar'), ('easier', 'e', 'Easier'), ('harder', 'h', 'Harder'), ('random', 'r', 'Random'), ('ramp', 'p', 'Ramp')], default='similar',
+                description='''[Similar] Enemies swap with ones of the same strength.
+[Ramp] Weak enemies early, strong ones late.'''),
             Setting('annoyingenemies', 'Enemizer', '^', 'Annoying enemies', options=[('include', '', 'Include'), ('exclude', 'x', 'Exclude')], default='include',
                 description='Like Like, Anti-Fairy, Pols Voice, Wizrobe, Bombites.'),
             Setting('enemylocks', 'Enemizer', '|', 'Enemy item locks', default=False,
                 description='Rooms that reward killing enemies can get enemies that need other items. The logic follows.'),
+            Setting('enemyhealth', 'Enemizer', '_', 'Enemy health', options=[('normal', '', 'Normal'), ('easier', 'e', 'Easier'), ('harder', 'h', 'Harder'), ('random', 'r', 'Random'), ('ramp', 'p', 'Ramp')], default='normal',
+                description='''[Easier] 50-100%. [Harder] 100-300%. [Random] 50-300%.
+[Ramp] Normal at the start, up to 3x with 8 instruments.'''),
+            Setting('enemydamage', 'Enemizer', '-', 'Enemy damage', options=[('normal', '', 'Normal'), ('easier', 'e', 'Easier'), ('harder', 'h', 'Harder'), ('random', 'r', 'Random'), ('ramp', 'p', 'Ramp')], default='normal',
+                description='''[Easier] 50-100%. [Harder] 100-300%. [Random] 50-300%.
+[Ramp] Normal at the start, up to 3x with 8 instruments.'''),
             Setting('evilshop', 'Special', 'v', 'Evil shop', options=[('', '', 'Disabled'), ('enabled', 'e', 'Enabled')], default='',
                 description='Replaces the grandpa house with an evil shop, where you can sell heart pieces.'),
             Setting('bowwow', 'Special', 'g', 'Good boy mode', options=[('normal', '', 'Disabled'), ('always', 'a', 'Enabled'), ('swordless', 's', 'Enabled (swordless)')], default='normal',
@@ -291,7 +298,7 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
 [Hero] Way of the hero and foolish areas.
 [Mixed] A random mix of the above.'''),
             Setting('owlstatues', 'Special', 'o', 'Owl statues', options=[('', '', 'Never'), ('dungeon', 'D', 'In dungeons'), ('overworld', 'O', 'On the overworld'), ('both', 'B', 'Dungeons and Overworld')], default='',
-                description='Replaces the hints from owl statues with additional randomized items.'),
+                description='Owl statues hold extra randomized items. Their hint shows after you take the item.'),
             Setting('keyholesanity', 'Special', 'K', 'Keyhole sanity', default=False,
                 description='Makes the overworld keyholes give rewards and turns opening dungeons into findable items.'),
             Setting('shopsanity', 'Special', 'N', 'Shopsanity', options=[('', '', 'Disabled'), ('basic', 'b', 'Basic'), ('mixed', 'm', 'Mixed'), ('important', 'i', 'Important')], default='',

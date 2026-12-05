@@ -100,13 +100,15 @@ def _use(slots, entity, re):
         slots[idx] = value if slots[idx] is None else slots[idx] & value
 
 
-def _tierAllowed(difficulty, original, candidate):
+def _tierAllowed(difficulty, original, candidate, target=None, slack=0):
     if difficulty == 'similar':
         return candidate == original
     if difficulty == 'easier':
         return candidate <= original
     if difficulty == 'harder':
         return candidate >= original
+    if difficulty == 'ramp' and target is not None:
+        return abs(candidate - target) <= slack
     return True
 
 
@@ -138,14 +140,23 @@ def _valid(room, re, types, replacements):
     return True
 
 
-def _pickRoom(rnd, settings, room, re, types, to_replace, pool, req):
-    """Replacements for the enemy types of one room, or {} when nothing fits the sprite slots."""
-    def candidatesFor(e, slots, any_tier=False):
+def _pickRoom(rnd, settings, room, re, types, to_replace, pool, req, target=None):
+    """Replacements for the enemy types of one room, or {} when nothing fits the sprite slots.
+    target: the tier for the room with the Ramp difficulty."""
+    def filtered(e, slots, any_tier, slack):
         return [c for c in pool
-                if (any_tier or _tierAllowed(settings.enemydifficulty, ENEMIES[e][0], ENEMIES[c][0]))
+                if (any_tier or _tierAllowed(settings.enemydifficulty, ENEMIES[e][0], ENEMIES[c][0], target, slack))
                 and (c in WATER) == (e in WATER)
                 and (room < 0x100 or (req[e] is not None and req[c] == req[e]))
                 and (slots is None or _fits(slots, c, re))]
+
+    def candidatesFor(e, slots):
+        candidates = filtered(e, slots, False, 0)
+        if not candidates and settings.enemydifficulty == 'ramp':
+            candidates = filtered(e, slots, False, 1)  # the next tier
+        if not candidates and e in ANNOYING and settings.annoyingenemies == 'exclude':
+            candidates = filtered(e, slots, True, 0)
+        return candidates
 
     for attempt in range(20):
         slots = _fixedSlots(room, re)
@@ -155,8 +166,7 @@ def _pickRoom(rnd, settings, room, re, types, to_replace, pool, req):
         order = list(to_replace)
         rnd.shuffle(order)
         # Types without any replacement stay: their graphics first
-        stays = [e for e in order if not candidatesFor(e, None)
-                 and not (e in ANNOYING and settings.annoyingenemies == 'exclude' and candidatesFor(e, None, True))]
+        stays = [e for e in order if not candidatesFor(e, None)]
         ok = True
         for e in stays:
             if not _fits(slots, e, re):
@@ -170,8 +180,6 @@ def _pickRoom(rnd, settings, room, re, types, to_replace, pool, req):
             if e in stays:
                 continue
             candidates = candidatesFor(e, slots)
-            if not candidates and e in ANNOYING and settings.annoyingenemies == 'exclude':
-                candidates = candidatesFor(e, slots, True)
             if not candidates:
                 if not _fits(slots, e, re):
                     ok = False
@@ -186,7 +194,90 @@ def _pickRoom(rnd, settings, room, re, types, to_replace, pool, req):
     return {}
 
 
-def randomizeEnemies(rom, rnd, settings, enemy_swaps=None):
+def _spheres(logic):
+    """Sphere of every item spot (as the spoiler log counts them), with the placed items left as they were."""
+    import explorer
+    placed = {ii: ii.item for ii in logic.iteminfo_list}
+    for ii in logic.iteminfo_list:
+        ii.item = None
+    spheres = {}
+    location_spheres = {}
+    seen = set()
+    sphere = 0
+    try:
+        while True:
+            e = explorer.Explorer()
+            e.visit(logic.start)
+            new = e.getAccessableLocations() - seen
+            if not new:
+                break
+            for location in new:
+                location_spheres[location] = sphere
+                for ii in location.items:
+                    spheres[ii] = sphere
+                    ii.item = placed[ii]
+            seen = e.getAccessableLocations()
+            sphere += 1
+    finally:
+        for ii, item in placed.items():
+            ii.item = item
+    return spheres, location_spheres
+
+
+def roomTiers(rom, logic):
+    """Ramp: the tier for each room, from how early the item spots near it can be reached."""
+    item_spheres, location_spheres = _spheres(logic)
+    spheres = [(ii.room, sphere) for ii, sphere in item_spheres.items()
+               if isinstance(getattr(ii, "room", None), int) and 0 <= ii.room < ROOM_COUNT]
+    if not spheres:
+        return {}
+    ordered = sorted(sphere for room, sphere in spheres)
+    low, high = ordered[len(ordered) // 3], ordered[2 * len(ordered) // 3]
+
+    def tier(sphere):
+        return WEAK if sphere < low else (MEDIUM if sphere < high else STRONG)
+
+    by_room = {}
+    for room, sphere in spheres:
+        by_room[room] = min(sphere, by_room.get(room, sphere))
+    result = {}
+    # Overworld: when the screens with an entrance can be walked to (the outside of the entrance)
+    import worldSetup
+    overworld = []
+    for name, entrance in getattr(logic.world, "entrances", {}).items():
+        info = worldSetup.ENTRANCE_INFO.get(name)
+        if info is None or ":inside" in name or entrance.location not in location_spheres:
+            continue
+        overworld.append((info.room, location_spheres[entrance.location]))
+    if not overworld:
+        overworld = [(room, sphere) for room, sphere in by_room.items() if room < 0x100]
+    values = {}
+    for room in range(0x100):  # overworld: the earliest entrance within 1 screen (else the nearest)
+        dist = lambda r: abs((r & 0x0F) - (room & 0x0F)) + abs((r >> 4) - (room >> 4))
+        near = [s for r, s in overworld if dist(r) <= 1]
+        if not near:
+            nearest = min(dist(r) for r, s in overworld)
+            near = [s for r, s in overworld if dist(r) == nearest]
+        values[room] = min(near)
+    ranked = sorted(values.values())  # thirds of the screens: weak, medium, strong
+    ow_low, ow_high = ranked[len(ranked) // 3], ranked[2 * len(ranked) // 3]
+    for room, value in values.items():
+        result[room] = WEAK if value < ow_low else (MEDIUM if value < ow_high else STRONG)
+    dungeons = {}
+    for room, dungeon in dungeonRooms(rom).items():
+        dungeons.setdefault(dungeon, []).append(room)
+    for dungeon, rooms in dungeons.items():  # dungeons: the middle sphere of their items
+        found = sorted(by_room[r] for r in rooms if r in by_room)
+        for r in rooms:
+            result[r] = tier(found[len(found) // 2]) if found else DUNGEON_TIERS[dungeon]
+    middle = tier(ordered[len(ordered) // 2])
+    for room in range(0x100, ROOM_COUNT):  # caves: their own items, else the middle
+        if room not in result:
+            result[room] = tier(by_room[room]) if room in by_room else middle
+    return result
+
+
+def randomizeEnemies(rom, rnd, settings, enemy_swaps=None, logic=None):
     requirements = RequirementsSettings(settings).enemy_requirements
     req = {e: repr(requirements[name]) if name in requirements else None for e, (tier, name) in ENEMIES.items()}
     pool = sorted(e for e in ENEMIES if settings.annoyingenemies != 'exclude' or e not in ANNOYING)
@@ -202,6 +293,7 @@ def randomizeEnemies(rom, rnd, settings, enemy_swaps=None):
 
     shared = {}
     dungeon_of = dungeonRooms(rom) if enemy_swaps is not None else {}
+    tiers = roomTiers(rom, logic) if settings.enemydifficulty == 'ramp' and logic is not None else {}
     for room in rooms:
         re = RoomEditor(rom, room)
         types = {e for x, y, e in re.entities}
@@ -220,10 +312,10 @@ def randomizeEnemies(rom, rnd, settings, enemy_swaps=None):
                 re.store(rom)
             continue
         # Rooms with the same entity list share its storage in the ROM: give them the same replacements
-        key = (room >= 0x100, tuple(re.entities))
+        key = (room >= 0x100, tuple(re.entities), tiers.get(room))
         replacements = shared.get(key)
         if replacements is None or not _valid(room, re, types, replacements):
-            replacements = _pickRoom(rnd, settings, room, re, types, to_replace, pool, req)
+            replacements = _pickRoom(rnd, settings, room, re, types, to_replace, pool, req, tiers.get(room))
             shared.setdefault(key, replacements)
         if replacements:
             re.entities = [(x, y, replacements.get(e, e)) for x, y, e in re.entities]
@@ -281,6 +373,9 @@ def buildDungeonData(rom):
     return result
 
 
+DUNGEON_TIERS = {1: WEAK, 2: WEAK, 3: MEDIUM, 4: MEDIUM, 5: MEDIUM, 0: MEDIUM, 6: STRONG, 7: STRONG, 8: STRONG}  # Ramp
+
+
 def pickDungeonSwaps(rnd, settings):
     """Per dungeon {enemy: replacement}; every room of the dungeon with that enemy can show the replacement."""
     if not settings.enemylocks or settings.enemies not in ('dungeons', 'both'):
@@ -295,11 +390,13 @@ def pickDungeonSwaps(rnd, settings):
         for e in present:
             if ENEMIES[e][1] is None:
                 continue
-            candidates = [c for c in pool
-                          if c != e and c not in PROTECTED and ENEMIES[c][1] is not None
-                          and _tierAllowed(settings.enemydifficulty, ENEMIES[e][0], ENEMIES[c][0])
-                          and (c in WATER) == (e in WATER)
-                          and all(c in room["fits"] for room in rooms.values() if e in room["types"])]
+            def matching(slack):
+                return [c for c in pool
+                        if c != e and c not in PROTECTED and ENEMIES[c][1] is not None
+                        and _tierAllowed(settings.enemydifficulty, ENEMIES[e][0], ENEMIES[c][0], DUNGEON_TIERS[int(dungeon)], slack)
+                        and (c in WATER) == (e in WATER)
+                        and all(c in room["fits"] for room in rooms.values() if e in room["types"])]
+            candidates = matching(0) or matching(1)
             if candidates:
                 dungeon_swaps[e] = rnd.choice(candidates)
         swaps[int(dungeon)] = dungeon_swaps

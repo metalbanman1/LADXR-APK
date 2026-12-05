@@ -762,7 +762,7 @@ var options =
   "category": "Enemizer",
   "short_key": "@",
   "label": "Enemy difficulty",
-  "description": "[Similar] Enemies swap with ones of the same strength.",
+  "description": "[Similar] Enemies swap with ones of the same strength.\n[Ramp] Weak enemies early, strong ones late.",
   "aesthetic": false,
   "default": "similar",
   "options": [
@@ -785,6 +785,11 @@ var options =
     "key": "random",
     "short": "r",
     "label": "Random"
+   },
+   {
+    "key": "ramp",
+    "short": "p",
+    "label": "Ramp"
    }
   ]
  },
@@ -817,6 +822,78 @@ var options =
   "description": "Rooms that reward killing enemies can get enemies that need other items. The logic follows.",
   "aesthetic": false,
   "default": false
+ },
+ {
+  "key": "enemyhealth",
+  "category": "Enemizer",
+  "short_key": "_",
+  "label": "Enemy health",
+  "description": "[Easier] 50-100%. [Harder] 100-300%. [Random] 50-300%.\n[Ramp] Normal at the start, up to 3x with 8 instruments.",
+  "aesthetic": false,
+  "default": "normal",
+  "options": [
+   {
+    "key": "normal",
+    "short": "",
+    "label": "Normal"
+   },
+   {
+    "key": "easier",
+    "short": "e",
+    "label": "Easier"
+   },
+   {
+    "key": "harder",
+    "short": "h",
+    "label": "Harder"
+   },
+   {
+    "key": "random",
+    "short": "r",
+    "label": "Random"
+   },
+   {
+    "key": "ramp",
+    "short": "p",
+    "label": "Ramp"
+   }
+  ]
+ },
+ {
+  "key": "enemydamage",
+  "category": "Enemizer",
+  "short_key": "-",
+  "label": "Enemy damage",
+  "description": "[Easier] 50-100%. [Harder] 100-300%. [Random] 50-300%.\n[Ramp] Normal at the start, up to 3x with 8 instruments.",
+  "aesthetic": false,
+  "default": "normal",
+  "options": [
+   {
+    "key": "normal",
+    "short": "",
+    "label": "Normal"
+   },
+   {
+    "key": "easier",
+    "short": "e",
+    "label": "Easier"
+   },
+   {
+    "key": "harder",
+    "short": "h",
+    "label": "Harder"
+   },
+   {
+    "key": "random",
+    "short": "r",
+    "label": "Random"
+   },
+   {
+    "key": "ramp",
+    "short": "p",
+    "label": "Ramp"
+   }
+  ]
  },
  {
   "key": "evilshop",
@@ -1041,7 +1118,7 @@ var options =
   "category": "Special",
   "short_key": "o",
   "label": "Owl statues",
-  "description": "Replaces the hints from owl statues with additional randomized items.",
+  "description": "Owl statues hold extra randomized items. Their hint shows after you take the item.",
   "aesthetic": false,
   "default": "",
   "options": [

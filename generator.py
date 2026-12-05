@@ -23,6 +23,7 @@ import patches.signmaze
 import patches.lostwoods
 import patches.seashellsensor
 import patches.enemizer
+import patches.enemystats
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -327,7 +328,9 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.enemies.changeBosses(rom, world_setup.boss_mapping)
     patches.enemies.changeMiniBosses(rom, world_setup.miniboss_mapping)
     if settings.enemies != "default":
-        patches.enemizer.randomizeEnemies(rom, rnd, settings, world_setup.enemy_swaps)
+        patches.enemizer.randomizeEnemies(rom, rnd, settings, world_setup.enemy_swaps, logic)
+    if settings.enemyhealth != "normal" or settings.enemydamage != "normal":
+        patches.enemystats.changeEnemyStats(rom, rnd, settings)
 
     if settings.seashellsensor:
         patches.seashellsensor.addSeashellSensor(rom, item_list)

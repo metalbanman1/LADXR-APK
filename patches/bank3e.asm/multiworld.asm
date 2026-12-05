@@ -23,6 +23,11 @@ MainLoop:
     ld   hl, $7F00              ; SeashellSensor in bank $37
     call $3FEF                  ; FarCall37
 #ENDIF
+#IF ENEMY_STATS_RAMP
+    ; Enemy health/damage Ramp (patches/enemystats.py)
+    ld   hl, $7C00              ; in bank $37
+    call $3FEF                  ; FarCall37
+#ENDIF
     ; Check if link is in a normal walking/swimming state
     ld   a, [$C11C]
     cp   $02

@@ -30,6 +30,7 @@ def setConstants(settings):
     assembler.const("QUICK_LIFT", 1 if settings.quicklift else 0)
     assembler.const("QUICK_RESTOCK", 1 if settings.quickrestock else 0)
     assembler.const("SEASHELL_SENSOR", 1 if settings.seashellsensor else 0)
+    assembler.const("ENEMY_STATS_RAMP", 1 if settings.enemyhealth == 'ramp' or settings.enemydamage == 'ramp' else 0)
 
 
 def addFarCall37(rom):
