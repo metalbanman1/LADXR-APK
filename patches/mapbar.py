@@ -191,9 +191,9 @@ def warpDestinations(rom, logic, dungeons):
     return result
 
 
-def addMapBar(rom, logic, *, show_checks=True, warps=None):
+def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     """show_checks: the bar shows the checks left on the map. warps: None, "holes" or "dungeons": Manbo's Mambo opens the
-    map to warp."""
+    map to warp. notes: map notes are on; the bar shows the note of the cell under the cursor."""
     name_ids = _cellNameIds(rom)
     groups = sorted(set(name_ids))
     group_of_cell = [groups.index(i) for i in name_ids]
@@ -211,19 +211,25 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None):
     warp_names = [("< %s >" if len(d[10]) + 4 <= WIDTH else "<%s>") % d[10] for d in destinations]
     for n in warp_names:
         assert len(n) <= WIDTH, n
-    chars = sorted(set("".join(group_names + line2_texts + warp_names) + "0123456789") - {" "})
-    charset = " " + "".join(chars)
-    assert len(charset) <= 128
+    # Work in dialog codepoints: the font has ' at ^ and the arrows at $F0-$F3
+    def codepoints(text):
+        return "".join({"'": "^", "<": "\xf2", ">": "\xf3"}.get(c, c) for c in text)
+    used = set(codepoints("".join(group_names + line2_texts + warp_names)) + "0123456789")
+    if notes:
+        import patches.mapnotes
+        used |= set(patches.mapnotes.CHARSET)
+    charset = " " + "".join(sorted(used - {" "}))
+    assert len(charset) <= 128, len(charset)
     tile_of = {c: n for n, c in enumerate(charset)}
     codepoint_map = rom.banks[CODEPOINT_MAP_BANK][CODEPOINT_MAP_ADDR - 0x4000:CODEPOINT_MAP_ADDR - 0x4000 + 256]
     font = rom.banks[FONT_BANK][FONT_ADDR - 0x4000:]
     glyphs = b""
     for c in charset:
-        tile = codepoint_map[{"<": 0xF2, ">": 0xF3, "'": ord("^")}.get(c, ord(c))]  # arrows of the dialog font
+        tile = codepoint_map[ord(c)]
         glyphs += bytes(font[tile * 16:tile * 16 + 16])
 
     def tiles(text):
-        return [tile_of[c] for c in text]
+        return [tile_of[c] for c in codepoints(text)]
 
     def centered(text):
         left = (WIDTH - len(text)) // 2
@@ -247,10 +253,11 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None):
         body += [cell, address & 0xFF, address >> 8, mask, category, map_nr, room, x, y, tile, z, n]
     data.append("WarpTable:\n" + _db(body + [0xFF]))
     data.append("MarkerTile:\n" + _db(MARKER_TILE))
+    data.append("CodepointToTile:\n" + _db(tile_of.get(chr(n), 0) for n in range(256)))
     constants = "".join("%s := %d\n" % item for item in [
         ("TEXT_CHECKS_LEN", len(line2_texts[0])), ("TEXT_CHECK_LEN", len(line2_texts[1])),
         ("DIGIT0", tile_of["0"]), ("GLYPH_BYTES", len(glyphs)), ("BAR_ATTR", BAR_ATTR), ("WIDTH", WIDTH),
-        ("CHECKS_ON", 1 if show_checks else 0), ("WARP_COUNT", max(1, len(destinations)))])
+        ("CHECKS_ON", 1 if show_checks else 0), ("WARP_COUNT", max(1, len(destinations))), ("NOTES_ON", 1 if notes else 0), ("NOTE_LINE", 15)])
 
     asm = Assembler()
     asm.process(constants + CODE + "\n".join(data) + "\n", base_address=ADDR, bank=BANK)
@@ -695,7 +702,47 @@ MapBarEnd:
     jp   CopyVRAM
 
 .areaName:
+    ; A map note on this cell: its 2 lines
+    ld   a, NOTES_ON
+    and  a
+    jr   z, .noNote
+    ld   a, [wCursor]
+    call NoteInSram
+    jr   c, .noNote
+    push hl
+    ld   b, 2 * NOTE_LINE
+.anyChar:
+    ldi  a, [hl]
+    and  a
+    jr   nz, .hasNote
+    dec  b
+    jr   nz, .anyChar
+    pop  hl
+    xor  a
+    ld   [$4000], a         ; cartridge RAM bank 0 again
+    jr   .noNote
+.hasNote:
+    pop  hl
+    push hl
+    call NoteLine
+    ld   hl, wBarLine
+    ld   de, $9BE0
+    ld   bc, WIDTH
+    call CopyVRAM
+    pop  hl
+    ld   de, NOTE_LINE
+    add  hl, de
+    call NoteLine
+    xor  a
+    ld   [$4000], a
+    ld   hl, wBarLine
+    ld   de, $9800
+    ld   bc, WIDTH
+    jp   CopyVRAM
+
+.noNote:
     ; Line 1: the name of the area
+    ld   a, [wCursor]
     ld   e, a
     ld   d, $00
     ld   hl, GroupOfCell
@@ -780,6 +827,116 @@ MapBarEnd:
     ld   de, $9800
     ld   bc, WIDTH
     jp   CopyVRAM
+
+; hl = the note of cell a in cartridge RAM (map notes: bank of the save slot, 30 bytes per cell at $A100).
+; Set back cartridge RAM bank 0 afterwards. Carry: no notes for this file (RAM bank 0 already set back).
+NoteInSram:
+    push af
+    ld   a, $0A
+    ld   [$0000], a
+    ld   a, [$DBA6]         ; wSaveSlot
+    and  $03
+    inc  a
+    ld   [$4000], a
+    ; The notes are for this file (header: magic, file name), else there are none
+    ld   hl, $A0F0
+    ldi  a, [hl]
+    cp   $4E
+    jr   nz, .invalid
+    ld   de, $DB4F          ; wName
+    ld   b, 5
+.name:
+    ld   a, [de]
+    cp   [hl]
+    jr   nz, .invalid
+    inc  de
+    inc  hl
+    dec  b
+    jr   nz, .name
+    pop  af
+    ld   l, a
+    ld   h, $00
+    ld   d, h
+    ld   e, l
+    add  hl, hl
+    add  hl, hl
+    add  hl, hl
+    add  hl, hl             ; * 16
+    add  hl, hl             ; * 32
+    ld   a, l               ; - 2 * cell = * 30
+    sub  e
+    ld   l, a
+    ld   a, h
+    sbc  d
+    ld   h, a
+    ld   a, l
+    sub  e
+    ld   l, a
+    ld   a, h
+    sbc  d
+    ld   h, a
+    ld   de, $A100
+    add  hl, de
+    and  a
+    ret
+.invalid:
+    pop  af
+    xor  a
+    ld   [$4000], a
+    scf
+    ret
+
+; hl: 15 note characters (codepoints, 0: none) -> wBarLine, centered
+NoteLine:
+    push hl
+    ld   b, $00             ; length: up to the last character
+    ld   c, $00
+.length:
+    ldi  a, [hl]
+    inc  c
+    and  a
+    jr   z, .empty
+    ld   b, c
+.empty:
+    ld   a, c
+    cp   NOTE_LINE
+    jr   nz, .length
+    ld   hl, wBarLine
+    ld   c, WIDTH
+    xor  a
+.clear:
+    ldi  [hl], a
+    dec  c
+    jr   nz, .clear
+    ld   a, WIDTH
+    sub  b
+    srl  a
+    ld   e, a
+    ld   d, $00
+    ld   hl, wBarLine
+    add  hl, de
+    ld   d, h
+    ld   e, l
+    pop  hl
+    ld   a, b
+    and  a
+    ret  z
+.copy:
+    ldi  a, [hl]
+    push hl
+    ld   hl, CodepointToTile
+    add  a, l
+    ld   l, a
+    jr   nc, .noCarry
+    inc  h
+.noCarry:
+    ld   a, [hl]
+    pop  hl
+    ld   [de], a
+    inc  de
+    dec  b
+    jr   nz, .copy
+    ret
 
 ; c: checks left -> wBarLine: "N checks left", centered
 BuildCountLine:
