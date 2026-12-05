@@ -265,6 +265,8 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
         for address, mask, alternate in dungeon_checks[n]:
             body += [address & 0xFF, address >> 8, mask, alternate - 0xD800 if alternate else 0]
         data.append("Dungeon%d:\n" % n + _db(body))
+    if show_checks:
+        addCompassCount(rom, [dungeon_checks[n] for n in COLUMN_DUNGEONS])
     data.append("CodepointToTile:\n" + _db(tile_of.get(chr(n), 0) for n in range(256)))
     constants = "".join("%s := %d\n" % item for item in [
         ("TEXT_CHECKS_LEN", len(line2_texts[0])), ("TEXT_CHECK_LEN", len(line2_texts[1])),
@@ -332,6 +334,210 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     if warps:
         # The ocarina: "ld a, [wSelectedSongIndex]" before Manbo's Mambo starts its warp
         rom.patch(0x02, 0x0AB6, ASM("ld a, [$DB4A]"), ASM("call $%04X" % song_tramp))
+
+COMPASS_BANK, COMPASS_ADDR, COMPASS_END = 0x37, 0x6800, 0x6C00
+COMPASS_STUB = 0x7FE0  # bank $20
+COMPASS_TILE = 0xFC  # 4 tiles in VRAM bank 1 ($8FC0): "left"
+
+
+def addCompassCount(rom, lists):
+    """With a dungeon's compass, the pause screen shows "12 left" under its map (lists: checks of D1-D8, D0)."""
+    import patches.controls
+    codepoint_map = rom.banks[CODEPOINT_MAP_BANK][CODEPOINT_MAP_ADDR - 0x4000:CODEPOINT_MAP_ADDR - 0x4000 + 256]
+    font = rom.banks[FONT_BANK][FONT_ADDR - 0x4000:]
+    glyphs = b""
+    for c in "left":
+        tile = codepoint_map[ord(c)]
+        glyphs += bytes(b ^ 0xFF for b in font[tile * 16:tile * 16 + 16])  # dark letters like the pause screen digits
+    data = ["CompassLists:\n" + "\n".join("    dw   CompassList%d" % n for n in range(len(lists)))]
+    for n, checks in enumerate(lists):
+        body = [len(checks)]
+        for address, mask, alternate in checks:
+            body += [address & 0xFF, address >> 8, mask, alternate - 0xD800 if alternate else 0]
+        data.append("CompassList%d:\n" % n + _db(body))
+    data.append("CompassGlyphs:\n" + _db(glyphs))
+    asm = Assembler()
+    asm.process("COMPASS_TILE := %d\n" % COMPASS_TILE + COMPASS_CODE + "\n".join(data) + "\n",
+                base_address=COMPASS_ADDR, bank=COMPASS_BANK)
+    asm.link()
+    code = list(asm.getSections())[0].data
+    assert COMPASS_ADDR + len(code) <= COMPASS_END, "compass count too large: %d bytes" % len(code)
+    bank = rom.banks[COMPASS_BANK]
+    assert all(b == 0 for b in bank[COMPASS_ADDR - 0x4000:COMPASS_ADDR - 0x4000 + len(code)])
+    bank[COMPASS_ADDR - 0x4000:COMPASS_ADDR - 0x4000 + len(code)] = code
+    entry, _ = asm.getLabel("CompassCount")
+    patches.controls.addFarCall37(rom)
+    stub = ASM("""
+        call $5EB5          ; the call this replaces
+        ld   hl, $%04X
+        jp   $%04X          ; FarCall37
+    """ % (entry, patches.controls.FARCALL_ADDR), COMPASS_STUB)
+    rom.patch(0x20, COMPASS_STUB - 0x4000, "00" * (len(stub) // 2), stub)
+    # InventoryInteractiveHandler, every frame of the pause screen
+    rom.patch(0x20, 0x23C4, ASM("call $5EB5"), ASM("call $%04X" % COMPASS_STUB))
+
+
+COMPASS_CODE = """
+COUNT_ROW       := $9C00 + 17 * 32
+
+CompassCount:
+    ld   a, [$DBA5]         ; wIsIndoor
+    and  a
+    ret  z
+    ldh  a, [$FFF7]         ; hMapId
+    cp   $FF
+    jr   z, .color
+    cp   $08
+    ret  nc
+    ld   c, a
+    ld   l, a
+    ld   h, $00
+    ld   d, h
+    ld   e, l
+    add  hl, hl
+    add  hl, hl
+    add  hl, de             ; * 5
+    ld   de, $DB17          ; wDungeonItemFlags + 1: compass
+    add  hl, de
+    ld   a, [hl]
+    jr   .haveCompass
+.color:
+    ld   c, $08
+    ld   a, [$DDDB]         ; color dungeon compass
+.haveCompass:
+    and  a
+    ret  z
+    ; checks left
+    ld   l, c
+    ld   h, $00
+    add  hl, hl
+    ld   de, CompassLists
+    add  hl, de
+    ldi  a, [hl]
+    ld   h, [hl]
+    ld   l, a
+    call CountChecks        ; c: left
+    ; "left": tiles and attributes once
+    ld   a, $01
+    ldh  [$FF4F], a
+    ld   hl, COUNT_ROW + 14
+    call WaitVRAM
+    ld   a, [hl]
+    cp   $09
+    jr   z, .tilesThere
+    push bc
+    ld   hl, CompassGlyphs
+    ld   de, $8800 + (COMPASS_TILE - $80) * 16
+    ld   b, 64
+.glyph:
+    call WaitVRAM
+    ldi  a, [hl]
+    ld   [de], a
+    inc  de
+    dec  b
+    jr   nz, .glyph
+    ld   hl, COUNT_ROW + 11
+    ld   b, 3
+.attr1:
+    call WaitVRAM
+    ld   a, $01             ; palette 1, like the digits on the pause screen
+    ldi  [hl], a
+    dec  b
+    jr   nz, .attr1
+    ld   b, 4
+.attr2:
+    call WaitVRAM
+    ld   a, $09             ; VRAM bank 1, palette 1
+    ldi  [hl], a
+    dec  b
+    jr   nz, .attr2
+    xor  a
+    ldh  [$FF4F], a
+    ld   hl, COUNT_ROW + 14
+    ld   e, COMPASS_TILE
+    ld   b, 4
+.letters:
+    call WaitVRAM
+    ld   [hl], e
+    inc  hl
+    inc  e
+    dec  b
+    jr   nz, .letters
+    pop  bc
+.tilesThere:
+    xor  a
+    ldh  [$FF4F], a
+    ; the number: tiles $B0-$B9 are the pause screen digits, $7F is empty
+    ld   a, c
+    ld   d, $7F
+    cp   10
+    jr   c, .units
+    ld   d, $B0
+.tens:
+    inc  d
+    sub  10
+    cp   10
+    jr   nc, .tens
+.units:
+    add  a, $B0
+    ld   e, a
+    ld   hl, COUNT_ROW + 11
+    call WaitVRAM
+    ld   [hl], d
+    inc  hl
+    call WaitVRAM
+    ld   [hl], e
+    inc  hl
+    call WaitVRAM
+    ld   [hl], $7F
+    ret
+
+WaitVRAM:
+    ldh  a, [$FF41]
+    and  $02
+    jr   nz, WaitVRAM
+    ret
+
+; hl: count, then address, mask, alternate -> c: checks left
+CountChecks:
+    ld   b, [hl]
+    inc  hl
+    ld   c, $00
+    ld   a, b
+    and  a
+    ret  z
+.count:
+    ldi  a, [hl]
+    ld   e, a
+    ldi  a, [hl]
+    ld   d, a
+    ld   a, [de]
+    and  [hl]
+    jr   nz, .isDone
+    inc  hl
+    ld   a, [hl]
+    and  a
+    jr   z, .notDone
+    push hl
+    ld   e, a
+    ld   d, $D8
+    dec  hl
+    ld   a, [de]
+    and  [hl]
+    pop  hl
+    jr   nz, .next
+.notDone:
+    inc  c
+    jr   .next
+.isDone:
+    inc  hl
+.next:
+    inc  hl
+    dec  b
+    jr   nz, .count
+    ret
+"""
+
 
 CODE = """
 wBarShifted     := $DED8    ; 1: the sprites in the OAM buffer were moved down
