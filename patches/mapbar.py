@@ -19,13 +19,16 @@ from checkMetadata import checkMetadataTable
 from locations.keyLocation import KeyLocation
 
 BANK = 0x3D
-ADDR = 0x6600
+ADDR = 0x6550
 END = 0x8000
 
 FONT_BANK, FONT_ADDR = 0x0F, 0x5000
 CODEPOINT_MAP_BANK, CODEPOINT_MAP_ADDR = 0x1C, 0x4641
 
 WIDTH = 20
+PAGES_BANK, PAGES_ADDR = 0x3C, 0x7000  # the dungeon map pages (free end of bank $3C)
+FARCALL_RAM = 0xDE7E    # RAM free while the bar is on (map notes then show in the bar, not in a text box)
+MINIMAP_RAM = 0xDE70
 COLUMN_DUNGEONS = [1, 2, 3, 4, 5, 6, 7, 8, 0]  # the column on the right of the map: checks left per dungeon
 TRAMPOLINE_ADDR = 0x00CC
 # Sprite tiles $F2/$F3 in VRAM bank 1 (8x16 sprites): a small diamond in the top tile, the bottom tile empty
@@ -224,7 +227,7 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
         import patches.mapnotes
         used |= set(patches.mapnotes.CHARSET)
     charset = " " + "".join(sorted(used - {" "}))
-    assert len(charset) <= 128, len(charset)
+    assert len(charset) <= 0x60, len(charset)  # $60-$7F: the minimap tiles of the dungeon pages
     tile_of = {c: n for n, c in enumerate(charset)}
     codepoint_map = rom.banks[CODEPOINT_MAP_BANK][CODEPOINT_MAP_ADDR - 0x4000:CODEPOINT_MAP_ADDR - 0x4000 + 256]
     font = rom.banks[FONT_BANK][FONT_ADDR - 0x4000:]
@@ -242,7 +245,9 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
 
     data = []
     data.append("GroupOfCell:\n" + _db(group_of_cell))
-    data.append("GroupNames:\n" + _db(sum((centered(n) for n in group_names), [])))
+    data.append("GroupNames:\n" + "\n".join("    dw   GroupName%d" % n for n in range(len(groups))))
+    for n, name in enumerate(group_names):
+        data.append("GroupName%d:\n" % n + _db([len(name)] + tiles(name)))
     data.append("GroupChecks:\n" + "\n".join("    dw   Checks%d" % n for n in range(len(groups))))
     for n, group in enumerate(checks):
         body = [len(group)]
@@ -252,7 +257,9 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     data.append("TextChecks:\n" + _db(tiles(line2_texts[0])))
     data.append("TextCheck:\n" + _db(tiles(line2_texts[1])))
     data.append("BarGlyphs:\n" + _db(glyphs))
-    data.append("WarpNames:\n" + _db(sum((centered(n) for n in warp_names), [])))
+    data.append("WarpNames:\n" + "\n".join("    dw   WarpName%d" % n for n in range(len(warp_names))))
+    for n, name in enumerate(warp_names):
+        data.append("WarpName%d:\n" % n + _db([len(name)] + tiles(name)))
     body = []
     for n, (cell, address, mask, category, map_nr, room, x, y, tile, z, name) in enumerate(destinations):
         body += [cell, address & 0xFF, address >> 8, mask, category, map_nr, room, x, y, tile, z, n]
@@ -267,12 +274,22 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
         data.append("Dungeon%d:\n" % n + _db(body))
     if show_checks:
         addCompassCount(rom, [dungeon_checks[n] for n in COLUMN_DUNGEONS])
+    farcall = binascii.unhexlify(ASM("""
+        ld   [$2100], a
+        call jumpHL
+        ld   a, $%02X
+        ld   [$2100], a
+        ret
+    jumpHL:
+        jp   hl
+    """ % BANK, FARCALL_RAM))
+    data.append("FarCallRam:\n" + _db(farcall))
     data.append("CodepointToTile:\n" + _db(tile_of.get(chr(n), 0) for n in range(256)))
     constants = "".join("%s := %d\n" % item for item in [
         ("TEXT_CHECKS_LEN", len(line2_texts[0])), ("TEXT_CHECK_LEN", len(line2_texts[1])),
         ("DIGIT0", tile_of["0"]), ("GLYPH_BYTES", len(glyphs)), ("BAR_ATTR", BAR_ATTR), ("WIDTH", WIDTH),
         ("CHECKS_ON", 1 if show_checks else 0), ("WARP_COUNT", max(1, len(destinations))), ("NOTES_ON", 1 if notes else 0), ("NOTE_LINE", 15),
-        ("COLUMN_ON", 1 if show_checks else 0), ("COLUMN_X", 18), ("COLUMN_TOP", 4), ("COLUMN_COUNT", len(COLUMN_DUNGEONS)),
+        ("COLUMN_ON", 1 if show_checks else 0), ("MINI_TILE0", 0x60), ("FARCALL_RAM", FARCALL_RAM), ("FARCALL_RAM_SIZE", len(farcall)), ("PAGES_BANK", PAGES_BANK), ("PAGES_ADDR", PAGES_ADDR), ("COLUMN_X", 18), ("COLUMN_TOP", 4), ("COLUMN_COUNT", len(COLUMN_DUNGEONS)),
         ("COLON", tile_of[":"]), ("SCROLL_X", 16 if show_checks else 0), ("SHIFT_X", 0x100 - 16 if show_checks else 0),
         ("SHIFT_X_UNDO", 16 if show_checks else 0), ("BAR_ROW1", 0x9BE0 + (2 if show_checks else 0)),
         ("BAR_ROW2", 0x9800 + (2 if show_checks else 0))])
@@ -287,6 +304,37 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     bank = rom.banks[BANK]
     assert all(b == 0 for b in bank[ADDR - 0x4000:ADDR - 0x4000 + len(code)]), "bank $3D space for the map bar is not free"
     bank[ADDR - 0x4000:ADDR - 0x4000 + len(code)] = code
+    if show_checks:
+        pages_data = []
+        pages_data.append("PageMapIds:\n" + _db([0, 1, 2, 3, 4, 5, 6, 7, 0xFF]))
+        pages_data.append("PageNames:\n" + "\n".join("    dw   PageName%d" % n for n in COLUMN_DUNGEONS))
+        for n in COLUMN_DUNGEONS:
+            name = DUNGEON_NAMES["d%d" % n]
+            pages_data.append("PageName%d:\n" % n + _db([len(name)] + tiles(name)))
+        # the pause screen minimap tiles the game uses: $D0-$DF (rooms by their doorways), $ED-$EF (chest, boss, room)
+        pages_data.append("MinimapTiles:\n" + _db(rom.banks[0x32][0x3E00:0x3F00] + rom.banks[0x32][0x3FD0:0x4000]))
+        trampoline = ASM("""
+            ld   a, $02
+            ld   [$2100], a
+            call $6709          ; LoadMinimap
+            ld   a, $%02X
+            ld   [$2100], a
+            ret
+        """ % PAGES_BANK, MINIMAP_RAM)
+        trampoline = binascii.unhexlify(trampoline)
+        pages_data.append("MinimapTrampoline:\n" + _db(trampoline))
+        constants_pages = "".join("%s := %d\n" % item for item in [
+            ("MINI_TILE0", 0x60), ("MINIMAP_TRAMPOLINE_SIZE", len(trampoline)), ("BAR_ATTR", BAR_ATTR),
+            ("WIDTH", WIDTH), ("BAR_ROW1", 0x9BE2), ("BAR_ROW2", 0x9802), ("MINIMAP_RAM", MINIMAP_RAM)])
+        pages = Assembler()
+        pages.process(constants_pages + "    jp   DrawPageFar\n" + PAGES_CODE + DRAW_PAGE_CODE + "\n".join(pages_data) + "\n", base_address=PAGES_ADDR, bank=PAGES_BANK)
+        pages.link()
+        pages_code = list(pages.getSections())[0].data
+        assert PAGES_ADDR + len(pages_code) <= 0x8000, "map pages too large"
+        pbank = rom.banks[PAGES_BANK]
+        assert all(b == 0 for b in pbank[PAGES_ADDR - 0x4000:PAGES_ADDR - 0x4000 + len(pages_code)])
+        pbank[PAGES_ADDR - 0x4000:PAGES_ADDR - 0x4000 + len(pages_code)] = pages_code
+
     start_hook, _ = asm.getLabel("MapBarStart")
     end_hook, _ = asm.getLabel("MapBarEnd")
     song_hook, _ = asm.getLabel("SongHook")
@@ -550,6 +598,8 @@ hPressedMask    := $FFCB
 hBaseScrollY    := $FF97
 hBaseScrollX    := $FF96
 wColumnDirty    := $DEF1
+wMapPage        := $DEF2    ; 0: the world map, 1-9: the map of D1-D8, D0
+wPageDirty      := $DEF3
 wDialogState    := $C19F
 hJoypad         := $FFCC
 hFrameCounter   := $FFE7
@@ -614,7 +664,7 @@ MapBarStart:
     call ShiftSprites
 .notShifted:
     call InWarpMenu
-    ret  z
+    jp   z, MapPages
     ld   a, [wWarpSel]
     cp   $FF
     jr   nz, .selected
@@ -696,6 +746,94 @@ PrevWarp:
     jr   nz, .loop
     ret
 
+; Start flips the map pages: the world map, then the map of each dungeon whose map you have. No carry.
+MapPages:
+    ld   a, CHECKS_ON
+    and  a
+    ret  z
+    ldh  a, [hJoypad]
+    ld   b, a
+    ld   a, [wMapPage]
+    and  a
+    ld   a, b
+    jr   z, .world
+    and  $A0                ; a dungeon page: only B (close) and Start
+.world:
+    and  $7F
+    ldh  [hJoypad], a
+    bit  7, b
+    jr   z, .done
+    call NextPage
+.done:
+    and  a
+    ret
+
+NextPage:
+    ld   a, [wMapPage]
+    ld   c, a
+.loop:
+    inc  c
+    ld   a, c
+    cp   COLUMN_COUNT + 1
+    jr   nc, .toWorld
+    dec  a
+    call PageFlags
+    ld   a, [hl]
+    and  a
+    jr   z, .loop
+    ld   a, c
+    ld   [wMapPage], a
+    ld   a, $01
+    ld   [wPageDirty], a
+    ld   a, $10             ; the sound of a page
+    ldh  [$FFF2], a
+    ret
+.toWorld:
+    ld   a, [wMapPage]
+    and  a
+    ret  z                  ; no dungeon maps yet
+    xor  a
+    ld   [wMapPage], a
+    ld   a, $04             ; load the world map screen again
+    ld   [$C16B], a
+    ld   a, $01
+    ld   [wGameplaySub], a
+    ld   [wSelectHeld], a
+    ret
+
+; a: page - 1 (D1-D8, D0) -> hl: its dungeon item flags (map, then compass)
+PageFlags:
+    cp   $08
+    jr   nz, .normal
+    ld   hl, $DDDA
+    ret
+.normal:
+    ld   l, a
+    ld   h, $00
+    ld   d, h
+    ld   e, l
+    add  hl, hl
+    add  hl, hl
+    add  hl, de
+    ld   de, $DB16
+    add  hl, de
+    ret
+
+; Draw the page of dungeon [wMapPage] (bank $3C, through a far call in RAM)
+DrawPage:
+    ld   hl, FarCallRam
+    ld   de, FARCALL_RAM
+    ld   c, FARCALL_RAM_SIZE
+.copy:
+    ldi  a, [hl]
+    ld   [de], a
+    inc  de
+    dec  c
+    jr   nz, .copy
+    ld   a, PAGES_BANK
+    ld   hl, PAGES_ADDR
+    jp   FARCALL_RAM
+
 ; z: not in the warp menu (also when the RAM was never set)
 InWarpMenu:
     ld   a, [wWarpMenu]
@@ -739,26 +877,6 @@ Warp:
     ld   [wGameplaySub], a
     xor  a
     ld   [wWarpMenu], a
-    scf
-    ret
-
-; a: cell -> hl: its warp table entry and no carry when it is a warp that was found, else carry
-FindWarp:
-    ld   c, a
-    ld   hl, WarpTable
-.loop:
-    ld   a, [hl]
-    cp   $FF
-    jr   z, .none
-    cp   c
-    jr   nz, .next
-    call WarpFound
-    ret  nc
-.next:
-    ld   de, 12
-    add  hl, de
-    jr   .loop
-.none:
     scf
     ret
 
@@ -842,6 +960,7 @@ MapBarEnd:
     xor  a                  ; the map closes
     ldh  [hBaseScrollY], a
     ldh  [hBaseScrollX], a
+    ld   [wMapPage], a
     ld   [wWarpMenu], a
     ret
 .open:
@@ -915,6 +1034,28 @@ MapBarEnd:
     call DrawColumn
 .noColumn:
 
+    ; A dungeon page: no sprites, drawn once
+    ld   a, [wMapPage]
+    and  a
+    jr   z, .worldPage
+    ld   hl, $C000
+    ld   b, 40
+.hide:
+    xor  a
+    ld   [hl], a
+    ld   a, l
+    add  a, 4
+    ld   l, a
+    dec  b
+    jr   nz, .hide
+    ld   a, [wPageDirty]
+    and  a
+    ret  z
+    xor  a
+    ld   [wPageDirty], a
+    jp   DrawPage
+.worldPage:
+
     ld   a, [wCursor]
     ld   hl, wBarCell
     cp   [hl]
@@ -929,15 +1070,14 @@ MapBarEnd:
     add  hl, de
     ld   l, [hl]            ; name index
     ld   h, $00
-    ld   d, h
-    ld   e, l
     add  hl, hl
-    add  hl, hl
-    add  hl, de
-    add  hl, hl
-    add  hl, hl             ; * 20
     ld   de, WarpNames
     add  hl, de
+    ldi  a, [hl]
+    ld   h, [hl]
+    ld   l, a
+    call CenterLine
+    ld   hl, wBarLine
     ld   de, BAR_ROW1
     ld   bc, WIDTH
     call CopyVRAM
@@ -1003,15 +1143,14 @@ MapBarEnd:
     push af
     ld   l, a
     ld   h, $00
-    ld   d, h
-    ld   e, l
     add  hl, hl
-    add  hl, hl
-    add  hl, de             ; * 5
-    add  hl, hl
-    add  hl, hl             ; * 20
     ld   de, GroupNames
     add  hl, de
+    ldi  a, [hl]
+    ld   h, [hl]
+    ld   l, a
+    call CenterLine
+    ld   hl, wBarLine
     ld   de, BAR_ROW1
     ld   bc, WIDTH
     call CopyVRAM
@@ -1104,6 +1243,39 @@ NoteInSram:
     xor  a
     ld   [$4000], a
     scf
+    ret
+
+; hl: length, then tiles -> wBarLine, centered
+CenterLine:
+    push hl
+    ld   hl, wBarLine
+    ld   b, WIDTH
+    xor  a
+.clear:
+    ldi  [hl], a
+    dec  b
+    jr   nz, .clear
+    pop  hl
+    ld   b, [hl]
+    inc  hl
+    ld   a, WIDTH
+    sub  b
+    srl  a
+    ld   de, wBarLine
+    add  a, e
+    ld   e, a
+    jr   nc, .noCarry
+    inc  d
+.noCarry:
+    ld   a, b
+    and  a
+    ret  z
+.copy:
+    ldi  a, [hl]
+    ld   [de], a
+    inc  de
+    dec  b
+    jr   nz, .copy
     ret
 
 ; hl: 15 note characters (codepoints, 0: none) -> wBarLine, centered
@@ -1423,6 +1595,244 @@ WaitVRAM:
     ldh  a, [rSTAT]
     and  $02
     jr   nz, WaitVRAM
+    ret
+
+"""
+
+
+DRAW_PAGE_CODE = """
+; Draw the page of dungeon [wMapPage]: its name in the bar, its minimap in the middle
+DrawPageFar:
+    ; the minimap tiles, in VRAM bank 1 after the bar glyphs
+    ld   a, $01
+    ldh  [rVBK], a
+    ld   hl, MinimapTiles
+    ld   de, $9000 + MINI_TILE0 * 16
+    ld   bc, 19 * 16
+    call CopyVRAM
+    ; the game builds the minimap of that dungeon (bank 2 LoadMinimap) as if we were in it
+    ld   hl, MinimapTrampoline
+    ld   de, MINIMAP_RAM
+    ld   c, MINIMAP_TRAMPOLINE_SIZE
+.copyTrampoline:
+    ldi  a, [hl]
+    ld   [de], a
+    inc  de
+    dec  c
+    jr   nz, .copyTrampoline
+    ldh  a, [$FFF7]         ; hMapId
+    push af
+    ldh  a, [$FFF6]         ; hMapRoom
+    push af
+    ld   a, [$DBCC]         ; wHasDungeonMap, wHasDungeonCompass
+    ld   b, a
+    ld   a, [$DBCD]
+    ld   c, a
+    push bc
+    ld   a, [wMapPage]
+    dec  a
+    ld   e, a
+    ld   d, $00
+    ld   hl, PageMapIds
+    add  hl, de
+    ld   a, [hl]
+    ldh  [$FFF7], a
+    xor  a
+    ldh  [$FFF6], a
+    ld   a, e
+    call PageFlags
+    ldi  a, [hl]
+    ld   [$DBCC], a
+    ld   a, [hl]
+    ld   [$DBCD], a
+    ld   a, [$DBAF]         ; LoadMinimap calls a bank 0 routine that comes back to the bank in wCurrentBank
+    push af
+    ld   a, $02
+    ld   [$DBAF], a
+    call MINIMAP_RAM
+    pop  af
+    ld   [$DBAF], a
+    pop  bc
+    ld   a, b
+    ld   [$DBCC], a
+    ld   a, c
+    ld   [$DBCD], a
+    pop  af
+    ldh  [$FFF6], a
+    pop  af
+    ldh  [$FFF7], a
+
+    ; the map area: empty (rows 1-16, columns 2-17)
+    ld   a, $01
+    ldh  [rVBK], a
+    ld   e, BAR_ATTR
+    call FillMapArea
+    xor  a
+    ldh  [rVBK], a
+    ld   e, $00
+    call FillMapArea
+    ; the 8x8 minimap, in the middle
+    ld   hl, $D480          ; wDungeonMinimap
+    ld   de, $9800 + 5 * 32 + 6
+    ld   b, 8
+.row:
+    ld   c, 8
+.cell:
+    ld   a, [hl]
+    sub  $D0
+    cp   $10
+    jr   c, .tile
+    sub  $ED - $D0 - $10    ; $ED-$EF after $D0-$DF
+    cp   $10
+    jr   c, .notRoom
+    cp   $13
+    jr   c, .tile
+.notRoom:
+    ld   a, $100 - MINI_TILE0 ; not a room: empty
+.tile:
+    add  a, MINI_TILE0
+    push af
+.wait:
+    ldh  a, [rSTAT]
+    and  $02
+    jr   nz, .wait
+    pop  af
+    ld   [de], a
+    inc  hl
+    inc  de
+    dec  c
+    jr   nz, .cell
+    ld   a, e
+    add  a, 32 - 8
+    ld   e, a
+    jr   nc, .noCarry
+    inc  d
+.noCarry:
+    dec  b
+    jr   nz, .row
+    ; the bar: the name of the dungeon
+    ld   a, [wMapPage]
+    dec  a
+    ld   l, a
+    ld   h, $00
+    add  hl, hl
+    ld   de, PageNames
+    add  hl, de
+    ldi  a, [hl]
+    ld   h, [hl]
+    ld   l, a
+    call CenterLine
+    ld   hl, wBarLine
+    ld   de, BAR_ROW1
+    ld   bc, WIDTH
+    call CopyVRAM
+    ld   hl, wBarLine
+    ld   b, WIDTH
+    xor  a
+.clear:
+    ldi  [hl], a
+    dec  b
+    jr   nz, .clear
+    ld   hl, wBarLine
+    ld   de, BAR_ROW2
+    ld   bc, WIDTH
+    jp   CopyVRAM
+
+; e to rows 1-16, columns 2-17 (current VRAM bank)
+FillMapArea:
+    ld   hl, $9800 + 32 + 2
+    ld   c, 16
+.row:
+    ld   b, 16
+.tile:
+    ldh  a, [rSTAT]
+    and  $02
+    jr   nz, .tile
+    ld   [hl], e
+    inc  hl
+    dec  b
+    jr   nz, .tile
+    ld   a, l
+    add  a, 32 - 16
+    ld   l, a
+    jr   nc, .noCarry
+    inc  h
+.noCarry:
+    dec  c
+    jr   nz, .row
+    ret
+
+"""
+
+
+PAGES_CODE = """
+wMapPage        := $DEF2
+
+wBarLine        := $DEDA
+rSTAT           := $FF41
+rVBK            := $FF4F
+
+CopyVRAM:
+.loop:
+    ldh  a, [rSTAT]
+    and  $02
+    jr   nz, .loop
+    ldi  a, [hl]
+    ld   [de], a
+    inc  de
+    dec  bc
+    ld   a, b
+    or   c
+    jr   nz, .loop
+    ret
+
+CenterLine:
+    push hl
+    ld   hl, wBarLine
+    ld   b, WIDTH
+    xor  a
+.clear:
+    ldi  [hl], a
+    dec  b
+    jr   nz, .clear
+    pop  hl
+    ld   b, [hl]
+    inc  hl
+    ld   a, WIDTH
+    sub  b
+    srl  a
+    ld   de, wBarLine
+    add  a, e
+    ld   e, a
+    jr   nc, .noCarry
+    inc  d
+.noCarry:
+    ld   a, b
+    and  a
+    ret  z
+.copy:
+    ldi  a, [hl]
+    ld   [de], a
+    inc  de
+    dec  b
+    jr   nz, .copy
+    ret
+
+PageFlags:
+    cp   $08
+    jr   nz, .normal
+    ld   hl, $DDDA
+    ret
+.normal:
+    ld   l, a
+    ld   h, $00
+    ld   d, h
+    ld   e, l
+    add  hl, hl
+    add  hl, hl
+    add  hl, de
+    ld   de, $DB16
+    add  hl, de
     ret
 
 """
