@@ -1232,6 +1232,41 @@ var options =
   ]
  },
  {
+  "key": "warpmenu",
+  "category": "Special",
+  "short_key": ",",
+  "label": "Warp menu",
+  "description": "Manbo's Mambo opens the map: pick a warp hole or dungeon you've found.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "Off"
+   },
+   {
+    "key": "holes",
+    "short": "h",
+    "label": "Warp holes"
+   },
+   {
+    "key": "dungeons",
+    "short": "d",
+    "label": "Warp holes + dungeons"
+   }
+  ]
+ },
+ {
+  "key": "checksonmap",
+  "category": "Special",
+  "short_key": ".",
+  "label": "Checks on map",
+  "description": "The map shows how many checks are left in the area under the cursor.",
+  "aesthetic": false,
+  "default": false
+ },
+ {
   "key": "signmaze",
   "category": "Special",
   "short_key": "=",
@@ -1493,7 +1528,7 @@ var options =
   "category": "User options",
   "short_key": "f",
   "label": "Text mode",
-  "description": "[Fast] Makes text appear twice as fast.\n[No-Text] Removes all text from the game\n[No text boxes] Removes the text box when receiving an item (chests, dropped items, trade items)",
+  "description": "[Fast] Makes text appear twice as fast.\n[Instant] Each text box appears at once, and A or B goes straight to the next one.\n[No-Text] Removes all text from the game\n[No text boxes] Removes the text box when receiving an item (chests, dropped items, trade items)",
   "aesthetic": true,
   "default": "fast",
   "options": [
@@ -1501,6 +1536,11 @@ var options =
     "key": "fast",
     "short": "",
     "label": "Fast"
+   },
+   {
+    "key": "instant",
+    "short": "i",
+    "label": "Instant"
    },
    {
     "key": "default",
