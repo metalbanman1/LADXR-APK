@@ -1,7 +1,8 @@
 """Seashell sensor: a sound plays when you enter a room with a seashell spot that has not been found.
 
 Seashell spots are the hidden seashell locations (dug up, under bushes and rocks...), whatever the
-randomizer put there. Finding one marks its room as done (room status bit 4), which silences it.
+randomizer put there. Finding one sets bit 6 of its room status (added to the pickup below), which
+silences it; other items in the same room do not.
 Rooms with a seashell spot are in a bitmap in bank $37
 (overworld, indoor A, indoor B, color dungeon: 4 x 256 rooms). The check is called every frame from
 the bank $3E main loop (multiworld.asm, SEASHELL_SENSOR) once no room transition is going on, and
@@ -65,7 +66,7 @@ def addSeashellSensor(rom, item_list):
         ldi  [hl], a
         ld   [hl], e
         ldh  a, [$FFF8]         ; hRoomStatus
-        and  $10                ; item taken
+        and  $40                ; seashell spot found (set by the seashell pickup, see below)
         ret  nz
         ld   a, e
         srl  a
@@ -104,3 +105,11 @@ def addSeashellSensor(rom, item_list):
     bank[start:start + len(code)] = code
 
     patches.controls.addFarCall37(rom)  # used by the main loop (patches/bank3e.asm/multiworld.asm)
+
+    # The seashell spot's own flag: bit 6 of the room status (other items in the room only set bit 4).
+    # Pickup of the secret seashell (patches.seashell.fixSeashell, bank 3 $6368): after "call
+    # MarkRoomCompleted" hl still points at the room status.
+    region = rom.banks[0x03][0x2368:0x237C]
+    at = bytes(region).find(bytes.fromhex("CD2A51C90000"))
+    assert at >= 0, "seashell pickup code not found"
+    rom.patch(0x03, 0x2368 + at, "CD2A51C90000", "CD2A51CBF6C9")
