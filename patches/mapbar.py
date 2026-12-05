@@ -401,7 +401,8 @@ def addCompassCount(rom, lists):
     for n, checks in enumerate(lists):
         body = [len(checks)]
         for address, mask, alternate in checks:
-            body += [address & 0xFF, address >> 8, mask, alternate - 0xD800 if alternate else 0]
+            assert not alternate  # only an overworld check has one
+            body += [address & 0xFF, address >> 8, mask]
         data.append("CompassList%d:\n" % n + _db(body))
     data.append("CompassGlyphs:\n" + _db(glyphs))
     asm = Assembler()
@@ -553,7 +554,7 @@ WaitVRAM:
     jr   nz, WaitVRAM
     ret
 
-; hl: count, then address, mask, alternate -> c: checks left
+; hl: count, then address, mask -> c: checks left
 CountChecks:
     ld   b, [hl]
     inc  hl
@@ -568,26 +569,10 @@ CountChecks:
     ld   d, a
     ld   a, [de]
     and  [hl]
-    jr   nz, .isDone
     inc  hl
-    ld   a, [hl]
-    and  a
-    jr   z, .notDone
-    push hl
-    ld   e, a
-    ld   d, $D8
-    dec  hl
-    ld   a, [de]
-    and  [hl]
-    pop  hl
     jr   nz, .next
-.notDone:
     inc  c
-    jr   .next
-.isDone:
-    inc  hl
 .next:
-    inc  hl
     dec  b
     jr   nz, .count
     ret
