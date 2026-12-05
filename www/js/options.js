@@ -1201,72 +1201,6 @@ var options =
   ]
  },
  {
-  "key": "lostwoods",
-  "category": "Special",
-  "short_key": "+",
-  "label": "Lost Woods",
-  "description": "Locks the main Mysterious Woods entrance behind a Lost Woods maze and a bush clearing.\n[No hints]\n[Audio cues] Plays a sound on correct movements.\n[Hints] Partial path on a sign, or the full path from an owl statue or library book + magnifying glass.",
-  "aesthetic": false,
-  "default": "",
-  "options": [
-   {
-    "key": "",
-    "short": "",
-    "label": "Off"
-   },
-   {
-    "key": "nohint",
-    "short": "x",
-    "label": "No hints"
-   },
-   {
-    "key": "audio",
-    "short": "n",
-    "label": "Audio cues"
-   },
-   {
-    "key": "hints",
-    "short": "h",
-    "label": "Hints"
-   }
-  ]
- },
- {
-  "key": "warpmenu",
-  "category": "Special",
-  "short_key": ",",
-  "label": "Warp menu",
-  "description": "Manbo's Mambo opens the map: pick a warp hole or dungeon you've found.",
-  "aesthetic": false,
-  "default": "",
-  "options": [
-   {
-    "key": "",
-    "short": "",
-    "label": "Off"
-   },
-   {
-    "key": "holes",
-    "short": "h",
-    "label": "Warp holes"
-   },
-   {
-    "key": "dungeons",
-    "short": "d",
-    "label": "Warp holes + dungeons"
-   }
-  ]
- },
- {
-  "key": "checksonmap",
-  "category": "Special",
-  "short_key": ".",
-  "label": "Checks on map",
-  "description": "The map shows how many checks are left in the area under the cursor.",
-  "aesthetic": false,
-  "default": false
- },
- {
   "key": "signmaze",
   "category": "Special",
   "short_key": "=",
@@ -1431,6 +1365,81 @@ var options =
   ]
  },
  {
+  "key": "lostwoods",
+  "category": "Map",
+  "short_key": "+",
+  "label": "Lost Woods",
+  "description": "Locks the main Mysterious Woods entrance behind a Lost Woods maze and a bush clearing.\n[No hints]\n[Audio cues] Plays a sound on correct movements.\n[Hints] Partial path on a sign, or the full path from an owl statue or library book + magnifying glass.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "Off"
+   },
+   {
+    "key": "nohint",
+    "short": "x",
+    "label": "No hints"
+   },
+   {
+    "key": "audio",
+    "short": "n",
+    "label": "Audio cues"
+   },
+   {
+    "key": "hints",
+    "short": "h",
+    "label": "Hints"
+   }
+  ]
+ },
+ {
+  "key": "warpmenu",
+  "category": "Map",
+  "short_key": ",",
+  "label": "Warp menu",
+  "description": "Manbo's Mambo opens the map: pick a warp hole or dungeon you've found.",
+  "aesthetic": false,
+  "default": "",
+  "options": [
+   {
+    "key": "",
+    "short": "",
+    "label": "Off"
+   },
+   {
+    "key": "holes",
+    "short": "h",
+    "label": "Warp holes"
+   },
+   {
+    "key": "dungeons",
+    "short": "d",
+    "label": "Warp holes + dungeons"
+   }
+  ]
+ },
+ {
+  "key": "checksonmap",
+  "category": "Map",
+  "short_key": ".",
+  "label": "Checks on map",
+  "description": "The map shows how many checks are left in the area under the cursor.",
+  "aesthetic": false,
+  "default": false
+ },
+ {
+  "key": "mapnotes",
+  "category": "Map",
+  "short_key": "!",
+  "label": "Map notes",
+  "description": "Write notes on the overworld map, e.g. to keep track of where entrances lead (Game Boy Color only).\nRest the map cursor on a cell to see its note; Select writes or changes it (B closes the map).\nIn the editor: A types, B deletes, Start saves, Select cancels. Notes are kept per save file.",
+  "aesthetic": true,
+  "default": true
+ },
+ {
   "key": "quickswap",
   "category": "User options",
   "short_key": "Q",
@@ -1504,15 +1513,6 @@ var options =
   "description": "Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet. A or B throws it.",
   "aesthetic": true,
   "default": false
- },
- {
-  "key": "mapnotes",
-  "category": "User options",
-  "short_key": "!",
-  "label": "Map notes",
-  "description": "Write notes on the overworld map, e.g. to keep track of where entrances lead (Game Boy Color only).\nRest the map cursor on a cell to see its note; Select writes or changes it (B closes the map).\nIn the editor: A types, B deletes, Start saves, Select cancels. Notes are kept per save file.",
-  "aesthetic": true,
-  "default": true
  },
  {
   "key": "quickrestock",

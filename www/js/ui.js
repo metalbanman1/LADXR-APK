@@ -391,14 +391,29 @@ function syncSuperWeaponBoxes() {
     }
 }
 
-function buildUI(filter_function) {
+// Sections can be closed: tap a heading. collapsible: they all start closed.
+function toggleSection(n) {
+    var body = ID("catbody-" + n);
+    var open = body.style.display == "none";
+    body.style.display = open ? "" : "none";
+    ID("catarrow-" + n).innerHTML = open ? "&#9662;" : "&#9656;";
+}
+
+function buildUI(filter_function, collapsible) {
     var last_cat = "";
     var html = "";
+    var section = 0;
     for(var s of options) {
         if (filter_function && !filter_function(s)) continue;
         if (last_cat != s.category) {
             if (last_cat != "") html += `</div>`;
-            html += `<div class="row"><div class="col-sm-12"><h1>${s.category}</h1></div>`
+            if (collapsible) {
+                section++;
+                html += `<div class="row"><div class="col-sm-12"><h1 onclick="toggleSection(${section})" style="cursor:pointer;user-select:none"><span id="catarrow-${section}">&#9656;</span> ${s.category}</h1></div></div>`;
+                html += `<div class="row" id="catbody-${section}" style="display:none">`;
+            } else {
+                html += `<div class="row"><div class="col-sm-12"><h1>${s.category}</h1></div>`
+            }
             last_cat = s.category;
         }
         html += `<div class="col-sm-12 col-md-6 col-lg-4 inputcontainerparent">`;
