@@ -5,8 +5,9 @@ The map is moved down 8 pixels (background scroll and sprites), so the top borde
 (background rows 0 and 31) show the bar. The bottom border goes off screen.
 
 Each check belongs to the map cell where you go to reach it: outdoor checks to their own cell, indoor checks
-to the cell of the door that leads to them (with shuffled entrances too). An area is all cells with the same
-name on the map (the names the game shows when you press A). A check is done when its room flag is set; the
+to the cell of the door that leads to them (with shuffled entrances too). An area is a region of the map
+(the game's region names; shops, houses and dungeon doors are part of the region around them). Dungeon checks
+count on the dungeon's own map page, not in a region. A check is done when its room flag is set; the
 flags are the ones the Magpie tracker reads.
 
 Code and data go into the free end of bank $3D. Two bank 0 trampolines (in the unused bytes before $0100) call
@@ -134,21 +135,15 @@ def checkCells(logic):
 
 
 def _cellNameIds(rom):
-    b1 = rom.banks[1]
-    names = b1[0x18C9:0x18C9 + 64]
-    special = b1[0x1959:0x1959 + 256]
-    lookup = b1[0x1909:0x1909 + 0x50]
+    """The region name (text id) of every map cell. Places with a name of their own (shops, houses, dungeon doors)
+    are part of the region around them."""
+    names = rom.banks[1][0x18C9:0x18C9 + 64]
     result = []
     for cell in range(256):
-        s = special[cell]
-        if s and (s & 0xF0):
-            text_id = lookup[s]
-        elif cell in (0x24, 0x34):
-            text_id = 0x76
+        if cell in (0x24, 0x34):
+            text_id = 0x76  # Goponga Swamp (like the game's own exception)
         else:
             text_id = names[((cell >> 1) & 7) | ((cell >> 2) & 0x38)]
-        if text_id == 0xA7 or cell == 0x37:
-            text_id |= 0x100
         result.append(text_id)
     return result
 
@@ -216,11 +211,13 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     dungeon_checks = {n: [] for n in COLUMN_DUNGEONS}
     for item, cell in checkCells(logic).items():
         flag = checkFlag(item.nameId)
-        if flag is not None:
+        if flag is None:
+            continue
+        dungeon = item.location.dungeon if item.location is not None else None
+        if dungeon in dungeon_checks:
+            dungeon_checks[dungeon].append(flag)  # counted on the dungeon's own map page
+        else:
             checks[group_of_cell[cell]].append(flag)
-            dungeon = item.location.dungeon if item.location is not None else None
-            if dungeon in dungeon_checks:
-                dungeon_checks[dungeon].append(flag)
 
     # Glyphs: tile 0 is the space
     line2_texts = []
