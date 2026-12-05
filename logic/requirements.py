@@ -250,7 +250,7 @@ class RequirementsSettings:
         self.bracelet_bounce_2d_spikepit = AND(self.damage_boost_special, POWER_BRACELET) # grab walls in 2d sections to get flung into spikes and boost upwards
         self.toadstool_bounce_2d_spikepit = AND(self.damage_boost_special, "TOADSTOOL2") # use toadstool right after taking damage from spikes, and hold any button afterwards to gain extra height from the bounce
         self.hookshot_spam_pit = HOOKSHOT # use hookshot with spam to cross 1 tile gaps
-        self.hookshot_clip = AND(HOOKSHOT, options.superweapons == False) # use hookshot at specific angles to hookshot past blocks (see forest north log cave, dream shrine entrance for example)
+        self.hookshot_clip = AND(HOOKSHOT, not (options.superweapons == 'on' or (options.superweapons == 'choose' and 'h' in options.superweaponitems))) # use hookshot at specific angles to hookshot past blocks (see forest north log cave, dream shrine entrance for example)
         self.hookshot_clip_block = HOOKSHOT # use hookshot spam with enemies to clip through entire blocks (d5 room before gohma, d2 pots room before boss)
         self.hookshot_over_pit = HOOKSHOT # use hookshot while over a pit to reach certain areas (see d3 vacuum room, d5 north of crossroads for example)
         self.hookshot_clip_wall = HOOKSHOT # use hookshot on a block to your left or right, while hugging a wall to your north to become wall clipped

@@ -24,6 +24,8 @@ import patches.lostwoods
 import patches.seashellsensor
 import patches.enemizer
 import patches.enemystats
+import patches.tunicswap
+import patches.instanttext
 import patches.photographer
 import patches.owl
 import patches.bank3e
@@ -224,8 +226,11 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         patches.hardMode.heroMode(rom)
     elif settings.hardmode == "ohko":
         patches.hardMode.oneHitKO(rom)
-    if settings.superweapons:
-        patches.weapons.patchSuperWeapons(rom)
+    if patches.weapons.superWeaponItems(settings):
+        patches.weapons.patchSuperWeapons(rom, patches.weapons.superWeaponItems(settings))
+    if settings.textmode == 'instant':
+        patches.aesthetics.fastText(rom)
+        patches.instanttext.instantText(rom)
     if settings.textmode == 'fast':
         patches.aesthetics.fastText(rom)
     if settings.textmode == 'none':
@@ -289,6 +294,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
         patches.health.limitHitChallange(rom)
 
     patches.inventory.songSelectAfterOcarinaSelect(rom)
+    patches.tunicswap.addTunicSwap(rom)
     patches.controls.fixShieldDisplay(rom)
     if settings.itembuttons or settings.quickdash != 'none' or settings.quicklift or settings.quickrestock:
         patches.controls.addControls(rom, settings)

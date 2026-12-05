@@ -100,3 +100,15 @@ def randomizeEggPath(rom, rnd):
     for text_id, route in zip(ROUTE_TEXT_IDS, routes):
         rom.texts[text_id] = routeText(route)
     return routes
+
+
+def spoilerLines(rom):
+    if bytes(rom.banks[0x02][0x3A1F:0x3A20]) != b"\xCD":  # the egg path patch calls its stub here
+        return []
+    stub = bytes(rom.banks[0x02][STUB_ADDR - 0x4000:STUB_ADDR - 0x4000 + 0x100])
+    start = stub.index(bytes.fromhex("3E02EA69C1AFC9")) + 7  # end of the stub code: lengths, then routes
+    lengths = stub[start:start + 4]
+    table = stub[start + 4:start + 4 + 4 * MAX_STEPS]
+    words = {DIRECTION_RIGHT: "right", DIRECTION_LEFT: "left", DIRECTION_UP: "up"}
+    routes = [list(table[n * MAX_STEPS:n * MAX_STEPS + lengths[n]]) for n in range(4)]
+    return ["Egg path %d: %s" % (n + 1, ", ".join(words[d] for d in route)) for n, route in enumerate(routes)]

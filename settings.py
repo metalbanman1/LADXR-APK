@@ -312,8 +312,11 @@ Turns all the phone booths into extra shops, and lowers the prices, and allows b
 [Mixed] Each shop item has a 25% chance to be an important item; the others can be anything.
 [Important] Shops are guaranteed to have important items.
                 '''),
-            Setting('superweapons', 'Special', 'q', 'Enable super weapons', default=False,
-                description='All items will be more powerful, faster, harder, bigger stronger. You name it.'),
+            Setting('superweapons', 'Special', 'q', 'Super weapons', options=[('', '', 'Off'), ('on', '1', 'On'), ('choose', '2', 'Choose')], default='',
+                description='''All items become more powerful, faster, and stronger.
+[Choose] Pick which items get the upgrade.'''),
+            Setting('superweaponitems', 'Special', ':', 'Super weapon items', default='',
+                description='Which items get the upgrade.', visible_if=['superweapons', 'choose']),
             Setting('quickswap', 'User options', 'Q', 'Quickswap', options=[('none', '', 'Disabled'), ('a', 'a', 'Swap A button'), ('b', 'b', 'Swap B button')], default='none',
                 description='Adds that the select button swaps with either A or B. The item is swapped with the top inventory slot. The map is not available when quickswap is enabled.',
                 aesthetic=True),
@@ -338,8 +341,9 @@ In the editor: A types, B deletes, Start saves, Select cancels. Notes are kept p
             Setting('quickrestock', 'User options', 'z', 'Quick restock', default=False,
                 description='Using an empty item buys one with rupees: an arrow for 1 rupee, a bomb or magic powder for 5 rupees.',
                 aesthetic=True),
-            Setting('textmode', 'User options', 'f', 'Text mode', options=[('fast', '', 'Fast'), ('default', 'd', 'Normal'), ('none', 'n', 'No-text'), ('notextbox', 'b', 'No text boxes')], default='fast',
+            Setting('textmode', 'User options', 'f', 'Text mode', options=[('fast', '', 'Fast'), ('instant', 'i', 'Instant'), ('default', 'd', 'Normal'), ('none', 'n', 'No-text'), ('notextbox', 'b', 'No text boxes')], default='fast',
                 description="""[Fast] Makes text appear twice as fast.
+[Instant] Each text box appears at once, and A or B goes straight to the next one.
 [No-Text] Removes all text from the game
 [No text boxes] Removes the text box when receiving an item (chests, dropped items, trade items)""", aesthetic=True),
             Setting('lowhpbeep', 'User options', 'p', 'Low HP beeps', options=[('none', 'D', 'Disabled'), ('slow', 'S', 'Slow'), ('default', 'N', 'Normal')], default='slow',
@@ -408,6 +412,9 @@ In the editor: A types, B deletes, Start saves, Select cancels. Notes are kept p
                             setting.value = option_key
                             index += len(option_short)
                             break
+                    else:
+                        if setting.key == 'superweapons':
+                            setting.value = 'on'  # older codes: a bare "q" (it was a yes/no setting)
                 else:
                     end_of_param = value.find(">", index)
                     setting.set(value[index:end_of_param])

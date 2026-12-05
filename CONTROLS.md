@@ -36,6 +36,11 @@ Bindings are saved per save file, in a part of the cartridge save RAM the origin
 uses (RAM bank 1). They're kept immediately, without saving the game. A new file in the same slot
 (different name) starts without bindings.
 
+## Tunic swap
+
+On the inventory screen, hold **Select** to show the status window and press **A** to switch to the
+next tunic you have (green, red, blue). Each A press switches again.
+
 ## Map notes
 
 On the map screen (Select in the game):
