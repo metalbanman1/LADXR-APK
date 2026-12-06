@@ -1,5 +1,4 @@
-**New in v0.4.1**
-- Map section in the app; sections open and close
-- Checks per region, as done/total
-- Dungeon doors show their dungeon on the map
-- Fixed: map notes editor, crash with owl statues in dungeons
+**New in v0.4.2**
+- Renamed to LoZR
+- The egg route in the library book needs the magnifying lens again
+- Fixed: rare crash from Marin's intro text
