@@ -285,15 +285,6 @@ If random start location and/or dungeon shuffle is enabled, then these will be s
                     ('6', '6', '6 Dungeons'), ('7', '7', '7 Dungeons'), ('8', '8', '8 Dungeons')], default='5',
                 description="""Amount of dungeons in the dungeon chain.""",
                 visible_if=["overworld", "dungeonchain"]),
-            Setting('lostwoods', 'Special', '+', 'Lost Woods', options=[('', '', 'Off'), ('nohint', 'x', 'No hints'), ('audio', 'n', 'Audio cues'), ('hints', 'h', 'Hints')], default='',
-                description='''Locks the main Mysterious Woods entrance behind a Lost Woods maze and a bush clearing.
-[No hints]
-[Audio cues] Plays a sound on correct movements.
-[Hints] Partial path on a sign, or the full path from an owl statue or library book + magnifying glass.'''),
-            Setting('warpmenu', 'Special', ',', 'Warp menu', options=[('', '', 'Off'), ('holes', 'h', 'Warp holes'), ('dungeons', 'd', 'Warp holes + dungeons')], default='',
-                description="Manbo's Mambo opens the map: pick a warp hole or dungeon you've found."),
-            Setting('checksonmap', 'Special', '.', 'Checks on map', default=False,
-                description='The map shows how many checks are left in the area under the cursor.'),
             Setting('signmaze', 'Special', '=', 'Random signpost maze', default=False,
                 description='The signpost maze on the way to Mamu (south of Animal Village) uses its 14 signs in a new order. Every sign still points at the next one.'),
             Setting('eggpath', 'Special', '$', 'Random egg path', default=False,
@@ -321,6 +312,20 @@ Turns all the phone booths into extra shops, and lowers the prices, and allows b
 [Choose] Pick which items get the upgrade.'''),
             Setting('superweaponitems', 'Special', ':', 'Super weapon items', default='',
                 description='Which items get the upgrade.', visible_if=['superweapons', 'choose']),
+            Setting('lostwoods', 'Map', '+', 'Lost Woods', options=[('', '', 'Off'), ('nohint', 'x', 'No hints'), ('audio', 'n', 'Audio cues'), ('hints', 'h', 'Hints')], default='',
+                description='''Locks the main Mysterious Woods entrance behind a Lost Woods maze and a bush clearing.
+[No hints]
+[Audio cues] Plays a sound on correct movements.
+[Hints] Partial path on a sign, or the full path from an owl statue or library book + magnifying glass.'''),
+            Setting('warpmenu', 'Map', ',', 'Warp menu', options=[('', '', 'Off'), ('holes', 'h', 'Warp holes'), ('dungeons', 'd', 'Warp holes + dungeons')], default='',
+                description="Manbo's Mambo opens the map: pick a warp hole or dungeon you've found."),
+            Setting('checksonmap', 'Map', '.', 'Checks on map', default=False,
+                description='The map shows how many checks are left in the area under the cursor.'),
+            Setting('mapnotes', 'Map', '!', 'Map notes', default=True,
+                description='''Write notes on the overworld map, e.g. to keep track of where entrances lead (Game Boy Color only).
+Rest the map cursor on a cell to see its note; Select writes or changes it (B closes the map).
+In the editor: A types, B deletes, Start saves, Select cancels. Notes are kept per save file.''',
+                aesthetic=True),
             Setting('quickswap', 'User options', 'Q', 'Quickswap', options=[('none', '', 'Disabled'), ('a', 'a', 'Swap A button'), ('b', 'b', 'Swap B button')], default='none',
                 description='Adds that the select button swaps with either A or B. The item is swapped with the top inventory slot. The map is not available when quickswap is enabled.',
                 aesthetic=True),
@@ -336,11 +341,6 @@ Tapping Select still opens the map; on the pause screen a Select tap toggles the
                 aesthetic=True),
             Setting('quicklift', 'User options', 'y', 'Quick lift', default=False,
                 description='Push against a heavy rock for a moment to lift it, once you own the Power Bracelet. No need to equip the bracelet. A or B throws it.',
-                aesthetic=True),
-            Setting('mapnotes', 'User options', '!', 'Map notes', default=True,
-                description='''Write notes on the overworld map, e.g. to keep track of where entrances lead (Game Boy Color only).
-Rest the map cursor on a cell to see its note; Select writes or changes it (B closes the map).
-In the editor: A types, B deletes, Start saves, Select cancels. Notes are kept per save file.''',
                 aesthetic=True),
             Setting('quickrestock', 'User options', 'z', 'Quick restock', default=False,
                 description='Using an empty item buys one with rupees: an arrow for 1 rupee, a bomb or magic powder for 5 rupees.',
