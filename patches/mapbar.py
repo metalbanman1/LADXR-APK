@@ -41,6 +41,7 @@ FARCALL_RAM = 0xDE7E    # RAM free while the bar is on (map notes then show in t
 MINIMAP_RAM = 0xDE70
 COLUMN_DUNGEONS = [1, 2, 3, 4, 5, 6, 7, 8, 0]  # the dungeon pages of the map, in this order
 TRAMPOLINE_ADDR = 0x00CC
+HOLE_STUB = 0x7FB0  # bank $19, free end
 # Sprite tiles $F2/$F3 in VRAM bank 1 (8x16 sprites): a small diamond in the top tile, the bottom tile empty
 MARKER_TILE = [0x00, 0x00, 0x18, 0x18, 0x3C, 0x24, 0x7E, 0x42, 0x7E, 0x42, 0x3C, 0x24, 0x18, 0x18, 0x00, 0x00] + [0] * 16
 BAR_ATTR = 0x08 | 0x01  # VRAM bank 1 tiles, palette 1 (the palette of the map's text box: white on black)
@@ -395,6 +396,33 @@ def addMapBar(rom, logic, *, show_checks=True, warps=None, notes=False):
     if warps:
         # The ocarina: "ld a, [wSelectedSongIndex]" before Manbo's Mambo starts its warp
         rom.patch(0x02, 0x0AB6, ASM("ld a, [$DB4A]"), ASM("call $%04X" % song_tramp))
+        # A warp hole (bank $19 func_019_5DAC, Link lifted up): open the warp menu instead of going to the next
+        # visited hole. B there goes back out of the same hole.
+        hole = ASM("""
+            ld   a, $A5
+            ld   [$DEEE], a     ; wWarpMenu
+            ld   a, $5A
+            ld   [$DEEF], a
+            ld   a, $FF
+            ld   [$DEF0], a     ; wWarpSel: the hole, chosen on the map
+            ld   a, $01
+            ld   [$DEF4], a     ; wWarpFromHole
+            ld   [$D45F], a     ; a new visit of the map (map notes)
+            xor  a
+            ld   [$C16B], a
+            ld   [$C16C], a
+            ld   [$DB96], a
+            ld   [$C167], a
+            ld   [$C11C], a     ; wLinkMotionState: normal again
+            ldh  [$FF9C], a     ; hLinkPhysicsModifier
+            ld   a, $07         ; GAMEPLAY_WORLD_MAP
+            ld   [$DB95], a
+            ret
+        """, HOLE_STUB)
+        start = HOLE_STUB - 0x4000
+        assert all(b == 0 for b in rom.banks[0x19][start:start + len(hole) // 2]), "bank $19 space for the warp holes is not free"
+        rom.patch(0x19, start, "00" * (len(hole) // 2), hole)
+        rom.patch(0x19, 0x1DBC, 0x1DF7, ASM("jp $%04X" % HOLE_STUB), fill_nop=True)
 
 COMPASS_BANK, COMPASS_ADDR, COMPASS_END = 0x37, 0x6800, 0x6C00
 COMPASS_STUB = 0x7FE0  # bank $20
@@ -599,6 +627,7 @@ wBarLine        := $DEDA    ; 20 tiles
 wWarpMenu       := $DEEE    ; $A5 (and $5A in wWarpMenu2): the map was opened by Manbo's Mambo, A warps
 wWarpMenu2      := $DEEF
 wWarpSel        := $DEF0    ; selected warp, $FF: not yet
+wWarpFromHole   := $DEF4    ; 1: the warp menu was opened by falling into a warp hole
 hPressedMask    := $FFCB
 hBaseScrollY    := $FF97
 hBaseScrollX    := $FF96
@@ -644,6 +673,8 @@ SongHook:
     ld   [wWarpMenu2], a
     ld   a, $FF
     ld   [wWarpSel], a
+    xor  a
+    ld   [wWarpFromHole], a
     ld   a, $01
     ld   [wSelectHeld], a   ; a new visit of the map (map notes)
     xor  a
@@ -682,7 +713,8 @@ MapBarStart:
     ld   a, [wWarpSel]
     cp   $FF
     jr   nz, .selected
-    xor  a                  ; Manbo's Pond, always there
+    call HoleEntry          ; fell into a warp hole: that hole, else Manbo's Pond (always there)
+    ld   a, c
     ld   [wWarpSel], a
     call SelectCursor
 .selected:
@@ -693,6 +725,16 @@ MapBarStart:
     ldh  [hJoypad], a
     bit  4, b
     jr   nz, .warp
+    bit  5, b               ; B after falling into a warp hole: back out of the same hole
+    jr   z, .noBack
+    ld   a, [wWarpFromHole]
+    and  a
+    jr   z, .noBack
+    call HoleEntry
+    ld   a, c
+    ld   [wWarpSel], a
+    jr   .warp
+.noBack:
     bit  0, b
     call nz, NextWarp
     bit  1, b
@@ -702,6 +744,31 @@ MapBarStart:
 .warp:
     call SelectedEntry
     jp   Warp
+
+; c: index of the warp table entry of the room Link is in when he fell into a warp hole, else 0
+HoleEntry:
+    ld   c, $00
+    ld   a, [wWarpFromHole]
+    and  a
+    ret  z
+    ld   a, [$DB54]         ; the overworld room
+    ld   e, a
+    ld   hl, WarpTable
+.loop:
+    ld   a, [hl]
+    cp   $FF
+    jr   z, .none
+    cp   e
+    ret  z
+    push de
+    ld   de, 12
+    add  hl, de
+    pop  de
+    inc  c
+    jr   .loop
+.none:
+    ld   c, $00
+    ret
 
 ; hl: the entry of the selected warp
 SelectedEntry:
@@ -909,6 +976,7 @@ Warp:
     ld   [wGameplaySub], a
     xor  a
     ld   [wWarpMenu], a
+    ld   [wWarpFromHole], a
     scf
     ret
 

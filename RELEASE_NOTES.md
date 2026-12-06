@@ -1,4 +1,2 @@
-**New in v0.4.2**
-- Renamed to LoZR
-- The egg route in the library book needs the magnifying lens again
-- Fixed: rare crash from Marin's intro text
+**New in v0.4.3**
+- Warp holes open the warp menu. B drops you back out of the same hole.
