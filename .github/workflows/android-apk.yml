@@ -42,9 +42,9 @@ jobs:
         LADXR_KEYSTORE_PASSWORD: ${{ secrets.LADXR_KEYSTORE_PASSWORD }}
       run: ./gradlew --no-daemon assembleRelease
     - name: Rename APK
-      run: mv android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/LADXR.apk
+      run: mv android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/LoZR.apk
     - uses: actions/upload-artifact@v4
       with:
-        name: LADXR-apk
-        path: android/app/build/outputs/apk/release/LADXR.apk
+        name: LoZR-apk
+        path: android/app/build/outputs/apk/release/LoZR.apk
         if-no-files-found: error

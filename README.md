@@ -1,3 +1,8 @@
+# LoZR
+Zelda randomizers for Android and RetroArch: Link's Awakening DX (based on daid's LADXR), with the Oracle games (Ages + Seasons) coming next.
+
+---
+
 # Legend Of Zelda: Link's Awakening DX: Randomizer
 Or, LADXR for short.
 

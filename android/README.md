@@ -9,15 +9,15 @@ bundled in the APK, so no internet connection is needed.
 
 ## Getting the APK
 
-The easiest way: the repository's **Releases** page has `LADXR.apk` and the RetroArch core
+The easiest way: the repository's **Releases** page has `LoZR.apk` and the RetroArch core
 for each version. To make a release: Actions tab → **Release** → **Run workflow**, enter a
 version like `v1.2.0` (or push a tag with that name), see `.github/workflows/release.yml`.
 
 Every push also builds the app:
 
 Every push builds the app with GitHub Actions (`.github/workflows/android-apk.yml`).
-Open the workflow run on GitHub, download the `LADXR-apk` artifact, unzip it and install
-`LADXR.apk` on the device (allow "install unknown apps" for your browser/file manager).
+Open the workflow run on GitHub, download the `LoZR.apk` artifact, unzip it and install
+`LoZR.apk` on the device (allow "install unknown apps" for your browser/file manager).
 
 Using the app: tap **Select input ROM** and pick your Link's Awakening DX v1.0 (English)
 `.gbc` file, choose your settings and tap **Randomize!**. The input ROM is remembered
@@ -31,7 +31,7 @@ it, or go back to asking each time.
 ## Signing
 
 New versions only install over an installed app when both are signed with the same key.
-CI signs `LADXR.apk` with the key in two repository secrets (Settings → Secrets and
+CI signs `LoZR.apk` with the key in two repository secrets (Settings → Secrets and
 variables → Actions → New repository secret):
 
 * `LADXR_KEYSTORE_BASE64`: the PKCS12 keystore (key alias `ladxr`), base64 encoded

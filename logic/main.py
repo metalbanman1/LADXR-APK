@@ -116,22 +116,27 @@ class Logic:
         if configuration_options.logic == 'glitched' or configuration_options.logic == 'hell':
             egg_trigger = OR(AND(OCARINA, SONG1), BOMB)
 
+        # The maze inside the egg: its route is on the last page of the library book, readable with the
+        # magnifying lens (patches/core.py secretBookNeedsMagnifier).
+        egg_maze = Location("Wind Fish's Egg maze")
+        if configuration_options.overworld != "dungeonchain":
+            egg_maze.connect(world.nightmare, r.shuffled_magnifier, back=False)
         if configuration_options.overworld == "dungeonchain":
             pass  # Dungeon chain has no egg, so no egg requirement.
         elif world_setup.goal == "seashells":
-            world.nightmare.connect(world.egg, COUNT(SEASHELL, 20))
+            egg_maze.connect(world.egg, COUNT(SEASHELL, 20))
         elif world_setup.goal in ("raft", "bingo", "bingo-double", "bingo-triple", "bingo-full", "maze"):
-            world.nightmare.connect(world.egg, egg_trigger)
+            egg_maze.connect(world.egg, egg_trigger)
         elif isinstance(world_setup.goal, str) and world_setup.goal.startswith("="):
-            world.nightmare.connect(world.egg, AND(egg_trigger, *["INSTRUMENT%s" % c for c in world_setup.goal[1:]]))
+            egg_maze.connect(world.egg, AND(egg_trigger, *["INSTRUMENT%s" % c for c in world_setup.goal[1:]]))
         elif world_setup.goal == 'open':
-            world.nightmare.connect(world.egg, None)
+            egg_maze.connect(world.egg, None)
         elif world_setup.goal_count == 0:
-            world.nightmare.connect(world.egg, egg_trigger)
+            egg_maze.connect(world.egg, egg_trigger)
         elif world_setup.goal_count == 8:
-            world.nightmare.connect(world.egg, AND(egg_trigger, INSTRUMENT1, INSTRUMENT2, INSTRUMENT3, INSTRUMENT4, INSTRUMENT5, INSTRUMENT6, INSTRUMENT7, INSTRUMENT8))
+            egg_maze.connect(world.egg, AND(egg_trigger, INSTRUMENT1, INSTRUMENT2, INSTRUMENT3, INSTRUMENT4, INSTRUMENT5, INSTRUMENT6, INSTRUMENT7, INSTRUMENT8))
         else:
-            world.nightmare.connect(world.egg, AND(egg_trigger, COUNTS([INSTRUMENT1, INSTRUMENT2, INSTRUMENT3, INSTRUMENT4, INSTRUMENT5, INSTRUMENT6, INSTRUMENT7, INSTRUMENT8], world_setup.goal_count)))
+            egg_maze.connect(world.egg, AND(egg_trigger, COUNTS([INSTRUMENT1, INSTRUMENT2, INSTRUMENT3, INSTRUMENT4, INSTRUMENT5, INSTRUMENT6, INSTRUMENT7, INSTRUMENT8], world_setup.goal_count)))
 
         if configuration_options.dungeon_keys == 'removed':
             for n in range(9):
