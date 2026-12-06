@@ -88,6 +88,17 @@ def alwaysAllowSecretBook(rom):
     rom.patch(0x15, 0x3F23, ASM("ld a, [$DB0E]\ncp $0E"), ASM("xor a\ncp $00"), fill_nop=True)
     rom.patch(0x15, 0x3F2A, 0x3F30, "", fill_nop=True)
 
+def secretBookNeedsMagnifier(rom):
+    # The last page of "Dark Secrets and Mysteries of Koholint" (the egg route) is only readable with the
+    # magnifying lens, like in the original game. The trade items are flags in LADXR (lens: bit 5 of
+    # wTradeSequenceItem2), so the original check of the current trade item is replaced.
+    check = ASM("""
+        ld   a, [wTradeSequenceItem2]
+        and  $20 ; MAGNIFYING_GLASS
+    """)
+    check += b"28%02X" % (0x7F4F - (0x7F23 + len(check) // 2 + 2))  # jr z, $7F4F: an ordinary page of the book
+    rom.patch(0x15, 0x3F23, 0x3F30, check, fill_nop=True)
+
 def cleanup(rom):
     # Remove unused rooms to make some space in the rom
     re = RoomEditor(rom, 0x2C4)

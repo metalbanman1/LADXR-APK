@@ -124,7 +124,7 @@ def generateRom(args, settings, seed, logic, *, rnd=None):
     patches.core.removeGhost(rom)
     patches.core.fixMarinFollower(rom)
     patches.core.fixWrongWarp(rom)
-    patches.core.alwaysAllowSecretBook(rom)
+    patches.core.secretBookNeedsMagnifier(rom)  # the egg route needs the lens (the logic knows)
     patches.core.injectMainLoop(rom)
     if settings.dungeon_keys == 'keysanity' or settings.nightmare_keys == 'keysanity':
         patches.inventory.advancedInventorySubscreen(rom)
