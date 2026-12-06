@@ -63,7 +63,7 @@ jobs:
         TAG: ${{ inputs.version || github.ref_name }}
       run: |
         mkdir out
-        cp android/app/build/outputs/apk/release/app-release.apk out/LADXR.apk
+        cp android/app/build/outputs/apk/release/app-release.apk out/LoZR.apk
         # The core uses the official SameBoy file name, so RetroArch's own core info for SameBoy applies
         # (it then accepts .gb/.gbc files without any setup).
         cp emulator-core/dist/sameboy_extra_buttons_libretro_android.so out/sameboy_libretro_android.so
@@ -71,7 +71,7 @@ jobs:
         (cd armv7 && zip ../out/sameboy_libretro_android_armv7.zip sameboy_libretro_android.so)
         cat > notes.md <<'NOTES'
         **Files**
-        - `LADXR.apk`: the randomizer app for Android. Installs over earlier versions.
+        - `LoZR.apk`: the randomizer app for Android. Installs over earlier versions.
         - `sameboy_libretro_android.so`: the SameBoy core with extra buttons for RetroArch (64-bit, e.g. Anbernic RG405V). RetroArch → Load Core → Install or Restore a Core → pick this file. It takes the place of the official SameBoy core; "Update Installed Cores" in the Online Updater would put the official one back.
         - `sameboy_libretro_android_armv7.zip`: the same core for 32-bit RetroArch (unzip it first).
         - RetroArch from retroarch.com is needed: the Play Store version cannot install cores.
